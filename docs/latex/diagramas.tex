@@ -1,0 +1,319 @@
+% ==================================================================
+% Diagramas del reporte SmartPark (TikZ). Se incluyen con \input.
+% Cada diagrama es un comando para poder probarlo de forma aislada.
+% ==================================================================
+
+% ---------- Arquitectura RTL ----------
+\newcommand{\DiagArquitectura}{%
+\begin{tikzpicture}[>=Latex, font=\small,
+  blk/.style={draw=azulp, fill=blue!4, rounded corners=3pt, align=center,
+              minimum height=14mm, text width=37mm, inner sep=3pt},
+  ext/.style={draw=gray!70, fill=gray!8, rounded corners=3pt, align=center,
+              minimum height=12mm, text width=26mm, inner sep=3pt},
+  sig/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}]
+  \node[ext] (s1) at (0, 1.7) {HC-SR04 1\\(cajón 1)};
+  \node[ext] (s2) at (0,-1.7) {HC-SR04 2\\(cajón 2)};
+  \node[blk] (sync) at (6.0, 0)    {Sincronizador\\2 FF por ECHO};
+  \node[blk] (fsm)  at (11.8, 0)   {FSM 1: adquisición\\de TRIG y ECHO};
+  \node[blk] (cls)  at (17.6,0)    {FSM 2: clasificación\\y validez por cajón};
+  \node[blk] (deb)  at (6.0,-4.0)  {Sincronización\\de SW0 y KEY1};
+  \node[blk] (rr)   at (11.8,-4.0) {\texttt{asignador\_rr}\\FSM 3a y FSM 3b};
+  \node[blk] (hex)  at (17.6,-4.0) {Decodificación\\HEX3--HEX0 y LEDs};
+  \node[ext] (usr)  at (6.0,-7.3)  {SW0 y KEY1\\(usuario)};
+  \node[ext] (disp) at (15.4,-7.3) {4 displays\\integrados};
+  \node[ext] (leds) at (19.8,-7.3) {4 LEDs externos\\y LEDR};
+  \begin{scope}[on background layer]
+    \node[draw=verdeudlap, very thick, dashed, rounded corners=6pt, inner sep=8pt,
+          fit=(sync)(fsm)(cls)(rr)(hex)(deb)] (fpga) {};
+  \end{scope}
+  \node[font=\small\bfseries, text=verdeudlap, anchor=south east] at ([yshift=1mm]fpga.north east) {FPGA MAX 10 (50 MHz)};
+  \draw[->, semithick] (s1.east) -- node[sig, above=1pt]{ECHO 1} ++(2.0,0) |- ([yshift=3mm]sync.west);
+  \draw[->, semithick] (s2.east) -- node[sig, below=1pt]{ECHO 2} ++(2.0,0) |- ([yshift=-3mm]sync.west);
+  \draw[->, semithick, dashed] (fsm.north) -- ++(0,2.4) -| node[sig, pos=0.25, above=1pt]{TRIG[1:0]: 12 $\mu$s, un canal por turno} (s1.north);
+  \draw[->, semithick] (sync) -- node[sig, above=1pt]{echo\_sync} (fsm);
+  \draw[->, semithick] (fsm) -- node[sig, above=1pt]{ancho, canal} (cls);
+  \draw[->, semithick] (cls.south west) -- node[sig, sloped, above=1pt]{libres[1:0]} (rr.north east);
+  \draw[->, semithick] (cls) -- node[sig, right=1pt]{valido,\\ocupado} (hex);
+  \draw[->, semithick] (deb) -- node[sig, above=1pt]{SW0, KEY1} (rr);
+  \draw[->, semithick] (rr) -- node[sig, above=1pt]{destino} (hex);
+  \draw[->, semithick] (usr) -- (deb);
+  \draw[->, semithick] (hex.south) -- ++(0,-0.75) -| (disp.north);
+  \draw[->, semithick] (hex.south) -- ++(0,-0.75) -| (leds.north);
+\end{tikzpicture}}
+
+% ---------- Esquematico de un canal ----------
+\newcommand{\DiagEsquematico}{%
+\begin{tikzpicture}[>=Latex, thick, font=\small,
+  lab/.style={font=\scriptsize, fill=white, inner sep=1.5pt},
+  res/.style={draw, fill=white, minimum width=11mm, minimum height=3.6mm, inner sep=0pt, font=\scriptsize},
+  resv/.style={draw, fill=white, minimum width=3.6mm, minimum height=11mm, inner sep=0pt},
+  ic/.style={draw, fill=gray!6, rounded corners=2pt, align=center, minimum width=26mm}]
+  % Sensor
+  \node[ic, minimum height=40mm] (sen) at (0,-0.35) {};
+  \node[font=\small\bfseries, anchor=north] at (sen.north) {HC-SR04};
+  \node[font=\scriptsize, anchor=north] at ([yshift=-4.5mm]sen.north) {(sensor 1)};
+  \foreach \n/\y in {VCC/0.45, TRIG/-0.25, ECHO/-0.95, GND/-1.65}
+     \node[font=\scriptsize, anchor=east] (p\n) at ([xshift=-1mm]sen.east |- 0,\y) {\n};
+  % FPGA
+  \node[ic, minimum height=40mm, minimum width=30mm] (fp) at (11,-0.35) {};
+  \node[font=\small\bfseries, anchor=north] at (fp.north) {DE10-Lite};
+  \node[font=\scriptsize, anchor=north] at ([yshift=-4.5mm]fp.north) {conector JP1};
+  \foreach \n/\y in {pin 11 (+5 V)/0.45, pin 1 (TRIG)/-0.25, pin 2 (ECHO)/-0.95, pin 12 (GND)/-1.65}
+     \node[font=\scriptsize, anchor=west] at ([xshift=1mm]fp.west |- 0,\y) {\n};
+  \coordinate (sV) at (sen.east |- 0,0.45);  \coordinate (fV) at (fp.west |- 0,0.45);
+  \coordinate (sT) at (sen.east |- 0,-0.25); \coordinate (fT) at (fp.west |- 0,-0.25);
+  \coordinate (sE) at (sen.east |- 0,-0.95); \coordinate (fE) at (fp.west |- 0,-0.95);
+  \coordinate (sG) at (sen.east |- 0,-1.65); \coordinate (fG) at (fp.west |- 0,-1.65);
+  % +5V y TRIG
+  \draw (sV) -- node[lab, above, pos=0.5]{+5 V} (fV);
+  \draw[<-] (sT) -- node[lab, above, pos=0.5]{TRIG 3.3 V (suficiente para el umbral TTL)} (fT);
+  % ECHO con divisor
+  \node[res] (r1) at (3.4,-0.95) {1 k$\Omega$};
+  \draw (sE) -- node[lab, above]{ECHO 5 V} (r1.west);
+  \coordinate (nodo) at (5.6,-0.95);
+  \draw (r1.east) -- (nodo);
+  \draw[->] (nodo) -- node[lab, above, pos=0.55]{$V_{\mathrm{ECHO,FPGA}}\approx 3.33$ V} (fE);
+  \fill (nodo) circle (1.6pt);
+  \node[resv] (r2) at (5.6,-2.65) {};
+  \node[font=\scriptsize, anchor=west] at ([xshift=1mm]r2.east) {2 k$\Omega$};
+  \draw (nodo) -- (r2.north);
+  % GND bus
+  \coordinate (gbus) at (0,-3.8);
+  \draw (sG) -- ++(0.5,0) |- (gbus -| fp.west);
+  \draw (fG) -- ++(-0.5,0) |- (gbus -| fp.west);
+  \draw (r2.south) -- (r2.south |- gbus); \fill (r2.south |- gbus) circle (1.6pt);
+  \fill ([xshift=5mm]sG |- gbus) circle (1.6pt);
+  \node[lab, below] at (3.0,-3.8) {GND común (sensor, divisor y FPGA)};
+  % LEDs
+  \coordinate (lo) at ([yshift=-14mm]fp.south);
+  \draw ([xshift=0mm]fp.south) -- ++(0,-0.5) node[lab, right]{pin 9} -- ++(0,-0.3) coordinate (ra);
+  \node[resv] (rl1) at ([yshift=-5.5mm]ra) {};
+  \node[font=\scriptsize, anchor=east] at ([xshift=-1mm]rl1.west) {330 $\Omega$};
+  \draw (ra) -- (rl1.north);
+  \node[draw, isosceles triangle, isosceles triangle apex angle=60, shape border rotate=-90,
+        fill=red!25, inner sep=1.6pt] (d1) at ([yshift=-6mm]rl1.south) {};
+  \draw (rl1.south) -- (d1.north); \draw ([xshift=-1.6mm]d1.south) -- ([xshift=1.6mm]d1.south);
+  \draw ([xshift=13mm]fp.south) -- ++(0,-0.5) node[lab, right]{pin 15} -- ++(0,-0.3) coordinate (va);
+  \node[resv] (rl2) at ([yshift=-5.5mm]va) {};
+  \node[font=\scriptsize, anchor=west] at ([xshift=1mm]rl2.east) {330 $\Omega$};
+  \draw (va) -- (rl2.north);
+  \node[draw, isosceles triangle, isosceles triangle apex angle=60, shape border rotate=-90,
+        fill=green!25, inner sep=1.6pt] (d2) at ([yshift=-6mm]rl2.south) {};
+  \draw (rl2.south) -- (d2.north); \draw ([xshift=-1.6mm]d2.south) -- ([xshift=1.6mm]d2.south);
+  \draw (d1.south) -- ++(0,-0.35) coordinate (k1) -- (k1 -| d2.south) -- (d2.south);
+  \draw (k1) -- ++(0,0) ; \draw ($(k1)!0.5!(k1 -| d2.south)$) -- ++(0,-0.3) coordinate (gl);
+  \draw ([xshift=-2.2mm]gl) -- ([xshift=2.2mm]gl) ([xshift=-1.4mm,yshift=-0.8mm]gl) -- ([xshift=1.4mm,yshift=-0.8mm]gl) ([xshift=-0.6mm,yshift=-1.6mm]gl) -- ([xshift=0.6mm,yshift=-1.6mm]gl);
+  \node[font=\scriptsize, anchor=north, align=center] at ([yshift=-2mm]gl) {LED rojo 1 y LED verde 1\\cátodos a GND};
+\end{tikzpicture}}
+
+% ---------- FSM 1: adquisicion ----------
+\newcommand{\DiagFSMadq}{%
+\begin{tikzpicture}[>=Latex, semithick, font=\small,
+  st/.style={draw=azulp, fill=blue!5, rounded corners=6pt, align=center,
+             minimum width=30mm, minimum height=13mm, inner sep=2pt},
+  lb/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  loop/.style={looseness=5}]
+  \node[st] (ini) at (0,0)   {\textbf{INICIO}\\[-1pt]{\scriptsize TRIG=0, cont=0}};
+  \node[st] (dis) at (6,0)   {\textbf{DISPARO}\\[-1pt]{\scriptsize TRIG[canal]=1}};
+  \node[st] (esp) at (12,0)  {\textbf{ESPERA\_SUBIDA}\\[-1pt]{\scriptsize cuenta timeout}};
+  \node[st] (mid) at (12,-4.6) {\textbf{MIDE\_ECHO}\\[-1pt]{\scriptsize ancho++}};
+  \node[st] (pau) at (0,-4.6)  {\textbf{PAUSA}\\[-1pt]{\scriptsize 65 ms}};
+  \draw[<-] (ini.north) -- ++(0,0.8) node[above, lb]{RESET\_N=0};
+  \draw[->] (ini) -- node[lb, above]{siempre} (dis);
+  \draw[->] (dis) to[out=70, in=110, loop] node[lb, above]{cont $<$ 599} (dis);
+  \draw[->] (dis) -- node[lb, above]{cont = 599 (12 $\mu$s)\\TRIG$\leftarrow$0} (esp);
+  \draw[->] (esp) to[out=70, in=110, loop] node[lb, above]{$\overline{\text{echo}}$ $\wedge$ cont $<$ 30 ms} (esp);
+  \draw[->] (esp) -- node[lb, right]{echo = 1\\ancho$\leftarrow$0} (mid);
+  \draw[->] (mid) to[out=-20, in=20, loop] node[lb, right]{echo = 1 $\wedge$\\ancho $<$ 30 ms} (mid);
+  \draw[->] ([yshift=3mm]mid.west) -- node[lb, above]{echo = 0: clasificar (FSM 2)} ([yshift=3mm]pau.east);
+  \draw[->] ([yshift=-3mm]mid.west) -- node[lb, below]{ancho $\geq$ 30 ms: valido[canal]$\leftarrow$0} ([yshift=-3mm]pau.east);
+  \draw[->, dashed] (esp.south west) -- node[lb, sloped, pos=0.5]{cont $\geq$ 30 ms (sin eco): valido[canal]$\leftarrow$0} (pau.north east);
+  \draw[->] (pau) to[out=200, in=160, loop] node[lb, left]{cont $<$\\65 ms} (pau);
+  \draw[->] (pau) -- node[lb, left]{cont = 65 ms\\canal$\leftarrow\overline{\text{canal}}$} (ini);
+\end{tikzpicture}}
+
+% ---------- FSM 2: clasificacion por cajon ----------
+\newcommand{\DiagFSMcls}{%
+\begin{tikzpicture}[>=Latex, semithick, font=\small,
+  st/.style={draw, rounded corners=6pt, align=center, minimum width=31mm,
+             minimum height=13mm, inner sep=2pt},
+  lb/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}]
+  \node[st, fill=green!10]  (lib) at (0,0)     {\textbf{LIBRE}\\[-1pt]{\scriptsize valido=1, ocupado=0}};
+  \node[st, fill=yellow!12] (lp)  at (5.5,2.3) {\textbf{LIBRE\_PEND}\\[-1pt]{\scriptsize candidato=cerca}};
+  \node[st, fill=red!10]    (ocu) at (11,0)    {\textbf{OCUPADO}\\[-1pt]{\scriptsize valido=1, ocupado=1}};
+  \node[st, fill=yellow!12] (op)  at (5.5,-2.3){\textbf{OCUPADO\_PEND}\\[-1pt]{\scriptsize candidato=lejos}};
+  \node[st, fill=gray!14]   (des) at (5.5,6.6) {\textbf{DESCONOCIDO}\\[-1pt]{\scriptsize valido=0 (no elegible)}};
+  % Superestado VALIDO
+  \begin{scope}[on background layer]
+    \node[draw=gray!70, dashed, rounded corners=8pt, inner sep=9pt, fit=(lib)(lp)(ocu)(op),
+          label={[font=\scriptsize\bfseries, text=gray!80!black, anchor=south west]south west:superestado VÁLIDO}] (val) {};
+  \end{scope}
+  % Transiciones internas
+  \draw[->] (lib.north east) -- node[lb, sloped, above]{cerca (1.ª)} (lp.west);
+  \draw[->] (lp.east) -- node[lb, sloped, above]{cerca (2.ª)} (ocu.north west);
+  \draw[->] (lp.south) to[bend left=25] node[lb, pos=0.45]{lejos} (lib.east);
+  \draw[->] (ocu.south west) -- node[lb, sloped, below]{lejos (1.ª)} (op.east);
+  \draw[->] (op.west) -- node[lb, sloped, below]{lejos (2.ª)} (lib.south east);
+  \draw[->] (op.north) to[bend left=25] node[lb, pos=0.45]{cerca} (ocu.west);
+  \draw[->] (lib) to[out=200, in=160, looseness=5] node[lb, left]{lejos} (lib);
+  \draw[->] (ocu) to[out=-20, in=20, looseness=5] node[lb, right]{cerca} (ocu);
+  % Entradas desde DESCONOCIDO
+  \draw[->] (des.west) to[out=180, in=90] node[lb, pos=0.35, above left]{1.ª lectura válida: lejos} (lib.north);
+  \draw[->] (des.east) to[out=0, in=90] node[lb, pos=0.35, above right]{1.ª lectura válida: cerca} (ocu.north);
+  % Timeout desde el superestado
+  \draw[->, dashed, thick] ([xshift=-14mm]val.north) -- node[lb, left]{timeout de ECHO\\(desde cualquier\\estado válido)} ([xshift=-14mm]des.south);
+  \draw[<-] (des.north) -- ++(0,0.7) node[above, lb]{RESET\_N=0};
+\end{tikzpicture}}
+
+% ---------- FSM 3a: antirrebote KEY1 ----------
+\newcommand{\DiagFSMdeb}{%
+\begin{tikzpicture}[>=Latex, semithick, font=\small,
+  st/.style={draw=verdeudlap, fill=green!6, rounded corners=6pt, align=center,
+             minimum width=32mm, minimum height=13mm, inner sep=2pt},
+  lb/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}]
+  \node[st] (suel) at (0,0)    {\textbf{SUELTO}\\[-1pt]{\scriptsize key\_estable=1}};
+  \node[st] (vp)   at (8.5,0)    {\textbf{VALIDA\_PULSO}\\[-1pt]{\scriptsize debounce\_cnt++}};
+  \node[st] (pres) at (8.5,-4)   {\textbf{PRESIONADO}\\[-1pt]{\scriptsize key\_estable=0}};
+  \node[st] (vs)   at (0,-4)   {\textbf{VALIDA\_SUELTA}\\[-1pt]{\scriptsize debounce\_cnt++}};
+  \draw[->] ([yshift=3mm]suel.east) -- node[lb, above]{KEY1 = 0 (presiona)} ([yshift=3mm]vp.west);
+  \draw[->] ([yshift=-3mm]vp.west) -- node[lb, below]{rebote: KEY1 = 1, cnt$\leftarrow$0} ([yshift=-3mm]suel.east);
+  \draw[->] (vp) -- node[lb, right]{cnt = 10 ms\\\textbf{rr\_offset$\leftarrow\overline{\text{rr\_offset}}$}} (pres);
+  \draw[->] ([yshift=3mm]pres.west) -- node[lb, above]{KEY1 = 1 (suelta)} ([yshift=3mm]vs.east);
+  \draw[->] ([yshift=-3mm]vs.east) -- node[lb, below]{rebote: KEY1 = 0, cnt$\leftarrow$0} ([yshift=-3mm]pres.west);
+  \draw[->] (vs) -- node[lb, left]{cnt = 10 ms} (suel);
+  \draw[<-] (suel.north) -- ++(0,0.7) node[above, lb]{RESET\_N=0};
+\end{tikzpicture}}
+
+% ---------- FSM 3b: prioridad Round Robin ----------
+\newcommand{\DiagFSMrr}{%
+\begin{tikzpicture}[>=Latex, semithick, font=\small,
+  st/.style={draw=verdeudlap, fill=green!6, rounded corners=6pt, align=left,
+             text width=50mm, minimum height=24mm, inner sep=4pt},
+  lb/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}]
+  \node[st] (p1) at (0,0) {\centerline{\textbf{PREFIERE\_1}}\\[-2pt]
+     {\scriptsize preferir\_dos = 0\\
+      libres[0] $\to$ destino 1\\
+      si no, libres[1] $\to$ destino 2\\
+      si no $\to$ destino 0 (``-'')}};
+  \node[st] (p2) at (10.5,0) {\centerline{\textbf{PREFIERE\_2}}\\[-2pt]
+     {\scriptsize preferir\_dos = 1\\
+      libres[1] $\to$ destino 2\\
+      si no, libres[0] $\to$ destino 1\\
+      si no $\to$ destino 0 (``-'')}};
+  \draw[->] ([yshift=5mm]p1.east) -- node[lb, above]{pulsación validada de KEY1} ([yshift=5mm]p2.west);
+  \draw[->] ([yshift=-5mm]p2.west) -- node[lb, below]{pulsación validada de KEY1} ([yshift=-5mm]p1.east);
+  \draw[->] (p1.south) -- ++(0,-0.9) -| node[lb, pos=0.25, below]{SW0 cambia a 1: rr\_offset$\leftarrow$0} (p2.south);
+  \draw[->] (p2.north) -- ++(0,0.9) -| node[lb, pos=0.25, above]{SW0 cambia a 0: rr\_offset$\leftarrow$0} (p1.north);
+\end{tikzpicture}}
+
+% ---------- FSM 4 (futura): supervision de enlace ----------
+\newcommand{\DiagFSMenlace}{%
+\begin{tikzpicture}[>=Latex, semithick, font=\small,
+  st/.style={draw, rounded corners=6pt, align=center, minimum width=32mm,
+             minimum height=13mm, inner sep=2pt},
+  lb/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}]
+  \node[st, fill=gray!12]   (sin) at (0,0)    {\textbf{SIN\_ENLACE}\\[-1pt]{\scriptsize zona = desconocida}};
+  \node[st, fill=yellow!12] (syn) at (7,0)  {\textbf{SINCRONIZANDO}\\[-1pt]{\scriptsize valida ID y SEQ}};
+  \node[st, fill=green!10]  (op)  at (14.5,0)   {\textbf{OPERATIVO}\\[-1pt]{\scriptsize datos vigentes}};
+  \node[st, fill=red!10]    (deg) at (7,-3.8){\textbf{DEGRADADO}\\[-1pt]{\scriptsize TTL vencido: excluir zona}};
+  \draw[->] (sin) -- node[lb, above]{trama recibida} (syn);
+  \draw[->] ([yshift=3mm]syn.east) -- node[lb, above]{CRC/MAC correcto} ([yshift=3mm]op.west);
+  \draw[->] ([yshift=-3mm]op.west) -- node[lb, below]{SEQ o MAC inválidos} ([yshift=-3mm]syn.east);
+  \draw[->] (op) to[out=70, in=110, looseness=5] node[lb, above]{trama vigente: renueva TTL} (op);
+  \draw[->] (op.south) |- node[lb, pos=0.25, right]{TTL vencido} (deg.east);
+  \draw[->] ([xshift=-4mm]deg.north) -- node[lb, left]{trama válida} ([xshift=-4mm]syn.south);
+  \draw[->] (deg.west) -| node[lb, pos=0.75, left]{sin respuesta\\$> N$ periodos} (sin.south);
+  \draw[<-] (sin.north) -- ++(0,0.7) node[above, lb]{arranque};
+\end{tikzpicture}}
+
+% ---------- Red de nodos propuesta ----------
+\newcommand{\DiagRed}{%
+\begin{tikzpicture}[>=Latex, semithick, font=\small,
+  est/.style={draw=azulp, fill=blue!5, rounded corners=3pt, align=center, minimum width=36mm, minimum height=13mm},
+  hoy/.style={draw=verdeudlap, very thick, fill=green!8, rounded corners=3pt, align=center, minimum width=36mm, minimum height=13mm},
+  cen/.style={draw=doradoudlap, very thick, fill=yellow!8, rounded corners=3pt, align=center, minimum width=44mm, minimum height=14mm},
+  lb/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}]
+  \node[hoy] (a) at (0,2.6)  {Nodo A (construido)\\{\scriptsize 1 FPGA + 2 HC-SR04}};
+  \node[est] (b) at (0,0)    {Nodo B / FPGA\\{\scriptsize zona adicional}};
+  \node[est] (c) at (0,-2.6) {Nodo C / FPGA\\{\scriptsize zona adicional}};
+  \node[cen] (k) at (8.2,0)    {Coordinador local\\{\scriptsize vigencia, arbitraje, redirección}};
+  \node[est] (d) at (14.4,0)   {Señalización\\{\scriptsize en la entrada}};
+  \draw[<->, dashed] (a.east) -| node[lb, pos=0.3, above]{trama: ID, SEQ, ocupación, validez, TTL} (k.north);
+  \draw[<->, dashed] (b.east) -- node[lb, above]{UART / RS-485} (k.west);
+  \draw[<->, dashed] (c.east) -| node[lb, pos=0.3, below]{LoRa (fase posterior)} (k.south);
+  \draw[->, dashed] (k) -- node[lb, above]{destino}(d);
+\end{tikzpicture}}
+
+% ---------- Patente FIG. 1 ----------
+\newcommand{\DiagFIGuno}{%
+\begin{tikzpicture}[>=Latex, thick, font=\small,
+  b/.style={draw, rounded corners=2pt, minimum width=30mm, minimum height=13mm, align=center},
+  lb/.style={font=\scriptsize, fill=white, inner sep=1.5pt}]
+  \node[b] (s1) at (0,1.6)  {101\\Sensor 1};
+  \node[b] (s2) at (0,-1.6) {102\\Sensor 2};
+  \node[b] (a)  at (4.6,0)  {110\\Temporización y\\clasificación};
+  \node[b, dashed] (f) at (8.8,0) {120\\Filtro de\\validez};
+  \node[b] (r)  at (13,0)   {130\\Selector circular\\y alternativa};
+  \node[b] (d)  at (17.2,1.6) {140\\Displays};
+  \node[b] (l)  at (17.2,-1.6){150\\LEDs};
+  \draw[<->] (s1.east) -| node[lb, pos=0.3, above]{TRIG/ECHO} (a.north);
+  \draw[<->] (s2.east) -| node[lb, pos=0.3, below]{TRIG/ECHO} (a.south);
+  \draw[->] (a) -- (f); \draw[->] (f) -- (r);
+  \draw[->] (r.east) -- ++(0.6,0) |- (d.west); \draw[->] (r.east) -- ++(0.6,0) |- (l.west);
+\end{tikzpicture}}
+
+% ---------- Patente FIG. 2 ----------
+\newcommand{\DiagFIGdos}{%
+\begin{tikzpicture}[>=Latex, thick, font=\small,
+  b/.style={draw, rounded corners=2pt, minimum width=32mm, minimum height=13mm, align=center}]
+  \node[b] (a) at (0,1.6)  {201\\Nodo de zona A};
+  \node[b] (b) at (0,-1.6) {202\\Nodo de zona B};
+  \node[b] (e) at (4.8,0)  {210\\Enlace local};
+  \node[b] (c) at (9.4,0)  {220\\Coordinador};
+  \node[b] (s) at (14,0)   {230\\Señalización};
+  \draw[<->, dashed] (a.east) -| (e.north);
+  \draw[<->, dashed] (b.east) -| (e.south);
+  \draw[<->, dashed] (e) -- (c); \draw[->, dashed] (c) -- (s);
+\end{tikzpicture}}
+
+% ---------- Patente FIG. 3 (diagrama de flujo) ----------
+\newcommand{\DiagFIGtres}{%
+\begin{tikzpicture}[>=Latex, semithick, font=\small,
+  p/.style={draw, rounded corners=2pt, align=center, text width=62mm, minimum height=9mm},
+  q/.style={draw, diamond, aspect=2.6, align=center, inner sep=1pt, text width=40mm},
+  lb/.style={font=\scriptsize, fill=white, inner sep=1.5pt}]
+  \node[p] (a) at (0,0)     {310: adquirir ocupación y validez};
+  \node[p] (b) at (0,-1.5)  {320: excluir destinos ocupados o inválidos};
+  \node[q] (c) at (0,-3.6)  {330: ¿hay destino\\confirmado?};
+  \node[p] (d) at (0,-5.9)  {340: elegir según prioridad circular};
+  \node[p] (e) at (7.6,-3.6) {345: anunciar ``sin destino'' (--)};
+  \node[p] (f) at (0,-7.4)  {350: publicar destino en HEX0 y LEDs};
+  \draw[->] (a) -- (b); \draw[->] (b) -- (c);
+  \draw[->] (c) -- node[lb, right]{sí} (d); \draw[->] (c) -- node[lb, above]{no} (e);
+  \draw[->] (d) -- (f);
+  \draw[->] (f.west) -- ++(-0.6,0) |- node[lb, pos=0.25, left]{siguiente ciclo} (a.west);
+  \draw[->] (e.south) |- (f.east);
+\end{tikzpicture}}
+
+% ---------- Flujo OpenLane (punto extra) ----------
+\newcommand{\DiagOpenLane}{%
+\begin{tikzpicture}[>=Latex, semithick, font=\small,
+  pa/.style={draw=azulp, fill=blue!5, rounded corners=4pt, align=center, minimum width=27mm, minimum height=12mm, inner sep=2pt},
+  ve/.style={draw=verdeudlap, fill=green!8, rounded corners=4pt, align=center, minimum width=27mm, minimum height=12mm, inner sep=2pt},
+  io/.style={draw=doradoudlap, fill=yellow!10, rounded corners=4pt, align=center, minimum width=27mm, minimum height=12mm, inner sep=2pt}]
+  \node[io] (rtl) at (0,0)   {\textbf{Verilog}\\{\scriptsize mismo HDL de la FPGA}};
+  \node[pa] (lin) at (4,0)   {\textbf{Lint}\\{\scriptsize Verilator}};
+  \node[pa] (syn) at (8,0)   {\textbf{Síntesis}\\{\scriptsize Yosys $\to$ celdas}};
+  \node[pa] (fp)  at (12,0)  {\textbf{Floorplan}\\{\scriptsize área y alimentación}};
+  \node[pa] (pl)  at (12,-2.4) {\textbf{Colocación}\\{\scriptsize OpenROAD}};
+  \node[pa] (cts) at (8,-2.4)  {\textbf{Árbol de reloj}\\{\scriptsize CTS}};
+  \node[pa] (rt)  at (4,-2.4)  {\textbf{Ruteo}\\{\scriptsize global y detallado}};
+  \node[pa] (sta) at (0,-2.4)  {\textbf{RCX + STA}\\{\scriptsize 9 esquinas}};
+  \node[pa] (gds) at (0,-4.8)  {\textbf{GDSII}\\{\scriptsize Magic y KLayout}};
+  \node[ve] (drc) at (4,-4.8)  {\textbf{DRC}\\{\scriptsize reglas de fabricación}};
+  \node[ve] (lvs) at (8,-4.8)  {\textbf{LVS}\\{\scriptsize layout = circuito}};
+  \node[io] (fin) at (12,-4.8) {\textbf{Layout final}\\{\scriptsize 0.021 mm$^2$}};
+  \draw[->] (rtl) -- (lin); \draw[->] (lin) -- (syn); \draw[->] (syn) -- (fp);
+  \draw[->] (fp) -- (pl); \draw[->] (pl) -- (cts); \draw[->] (cts) -- (rt); \draw[->] (rt) -- (sta);
+  \draw[->] (sta) -- (gds); \draw[->] (gds) -- (drc); \draw[->] (drc) -- (lvs); \draw[->] (lvs) -- (fin);
+\end{tikzpicture}}

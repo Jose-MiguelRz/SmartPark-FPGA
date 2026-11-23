@@ -1,0 +1,4 @@
+
+14. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `\digito_7seg.\segmentos' from process `\digito_7seg.$proc$/content/smartpark/smartpark.v:167$244'.
+No latch inferred for signal `$paramod\asignador_rr\DEBOUNCE_CYCLES=s32'00000000000001111010000100100000.\destino' from process `$paramod\asignador_rr\DEBOUNCE_CYCLES=s32'00000000000001111010000100100000.$proc$/content/smartpark/smartpark.v:225$265'.

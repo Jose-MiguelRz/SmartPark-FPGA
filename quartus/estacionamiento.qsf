@@ -1,0 +1,92 @@
+set_global_assignment -name FAMILY "MAX 10"
+set_global_assignment -name DEVICE 10M50DAF484C7G
+set_global_assignment -name TOP_LEVEL_ENTITY estacionamiento_top
+set_global_assignment -name VERILOG_FILE estacionamiento_top.v
+set_global_assignment -name VERILOG_FILE asignador_rr.v
+set_global_assignment -name SDC_FILE estacionamiento.sdc
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
+
+# Reloj 50 MHz y reset con KEY0 (activo en bajo).
+set_location_assignment PIN_P11 -to CLOCK_50
+set_location_assignment PIN_B8 -to RESET_N
+
+# Seleccion local desde controles integrados de FPGA.
+set_location_assignment PIN_C10 -to SW0     # SW0: origen 1 o 2
+set_location_assignment PIN_A7 -to KEY1_N  # KEY1: siguiente prioridad RR
+
+# HC-SR04, conector JP1. ECHO pasa por divisor 1k/2k.
+set_location_assignment PIN_V10 -to TRIG[0]  # JP1-1
+set_location_assignment PIN_W10 -to ECHO[0]  # JP1-2
+set_location_assignment PIN_V9 -to TRIG[1]   # JP1-3
+set_location_assignment PIN_W9 -to ECHO[1]   # JP1-4
+
+# LEDs externos: resistencia de 330 ohm en serie.
+set_location_assignment PIN_W6 -to LED_ROJO[0]  # JP1-9
+set_location_assignment PIN_V5 -to LED_ROJO[1]  # JP1-10
+set_location_assignment PIN_AA14 -to LED_VERDE[0] # JP1-15
+set_location_assignment PIN_W13 -to LED_VERDE[1]  # JP1-16
+
+# LEDs incorporados DE10-Lite.
+set_location_assignment PIN_A8 -to LEDR[0]
+set_location_assignment PIN_A9 -to LEDR[1]
+set_location_assignment PIN_A10 -to LEDR[2]
+set_location_assignment PIN_B10 -to LEDR[3]
+set_location_assignment PIN_D13 -to LEDR[4]
+set_location_assignment PIN_C13 -to LEDR[5]
+set_location_assignment PIN_E14 -to LEDR[6]
+set_location_assignment PIN_D14 -to LEDR[7]
+set_location_assignment PIN_A11 -to LEDR[8]
+set_location_assignment PIN_B11 -to LEDR[9]
+
+# HEX3: cajon 1 F/0/-; HEX2: cajon 2 F/0/-; HEX1: libres; HEX0: destino.
+set_location_assignment PIN_C14 -to HEX0[0]
+set_location_assignment PIN_E15 -to HEX0[1]
+set_location_assignment PIN_C15 -to HEX0[2]
+set_location_assignment PIN_C16 -to HEX0[3]
+set_location_assignment PIN_E16 -to HEX0[4]
+set_location_assignment PIN_D17 -to HEX0[5]
+set_location_assignment PIN_C17 -to HEX0[6]
+set_location_assignment PIN_C18 -to HEX1[0]
+set_location_assignment PIN_D18 -to HEX1[1]
+set_location_assignment PIN_E18 -to HEX1[2]
+set_location_assignment PIN_B16 -to HEX1[3]
+set_location_assignment PIN_A17 -to HEX1[4]
+set_location_assignment PIN_A18 -to HEX1[5]
+set_location_assignment PIN_B17 -to HEX1[6]
+
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to CLOCK_50
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to RESET_N
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to TRIG[*]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to ECHO[*]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED_ROJO[*]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED_VERDE[*]
+
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to SW0
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to KEY1_N
+
+# HEX2 - estado cajon 2
+set_location_assignment PIN_B20 -to HEX2[0]
+set_location_assignment PIN_A20 -to HEX2[1]
+set_location_assignment PIN_B19 -to HEX2[2]
+set_location_assignment PIN_A21 -to HEX2[3]
+set_location_assignment PIN_B21 -to HEX2[4]
+set_location_assignment PIN_C22 -to HEX2[5]
+set_location_assignment PIN_B22 -to HEX2[6]
+
+# HEX3 - estado cajon 1
+set_location_assignment PIN_F21 -to HEX3[0]
+set_location_assignment PIN_E22 -to HEX3[1]
+set_location_assignment PIN_E21 -to HEX3[2]
+set_location_assignment PIN_C19 -to HEX3[3]
+set_location_assignment PIN_C20 -to HEX3[4]
+set_location_assignment PIN_D19 -to HEX3[5]
+set_location_assignment PIN_E17 -to HEX3[6]
+
+
+
+
+
+
+# Displays HEX0..HEX3: se utiliza estandar del banco (2.5 V).
+# No asignar 3.3-V LVTTL a estos pines integrados.

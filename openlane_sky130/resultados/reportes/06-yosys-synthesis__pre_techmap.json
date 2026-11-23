@@ -1,0 +1,61 @@
+{
+   "creator": "Yosys 0.38 (git sha1 543faed9c8c, clang++ 17.0.6 -fPIC -Os)",
+   "invocation": "stat -json -liberty /content/smartpark/runs/RUN_2026-11-23_19-54-36/tmp/b0c7e6a850864c6ebc4de46cdaf33671.lib ",
+   "modules": {
+      "\\estacionamiento_top": {
+         "num_wires":         1054,
+         "num_wire_bits":     1263,
+         "num_pub_wires":     28,
+         "num_pub_wire_bits": 167,
+         "num_memories":      0,
+         "num_memory_bits":   0,
+         "num_processes":     0,
+         "num_cells":         1233,
+         "num_cells_by_type": {
+            "$_ANDNOT_": 394,
+            "$_AND_": 35,
+            "$_DFFE_PN0N_": 32,
+            "$_DFFE_PN0P_": 80,
+            "$_DFFE_PN1P_": 1,
+            "$_DFF_PN0_": 6,
+            "$_DFF_PN1_": 2,
+            "$_MUX_": 23,
+            "$_NAND_": 95,
+            "$_NOR_": 28,
+            "$_NOT_": 10,
+            "$_ORNOT_": 53,
+            "$_OR_": 375,
+            "$_XNOR_": 40,
+            "$_XOR_": 59
+         }
+      }
+   },
+      "design": {
+         "num_wires":         1054,
+         "num_wire_bits":     1263,
+         "num_pub_wires":     28,
+         "num_pub_wire_bits": 167,
+         "num_memories":      0,
+         "num_memory_bits":   0,
+         "num_processes":     0,
+         "num_cells":         1233,
+         "num_cells_by_type": {
+            "$_ANDNOT_": 394,
+            "$_AND_": 35,
+            "$_DFFE_PN0N_": 32,
+            "$_DFFE_PN0P_": 80,
+            "$_DFFE_PN1P_": 1,
+            "$_DFF_PN0_": 6,
+            "$_DFF_PN1_": 2,
+            "$_MUX_": 23,
+            "$_NAND_": 95,
+            "$_NOR_": 28,
+            "$_NOT_": 10,
+            "$_ORNOT_": 53,
+            "$_OR_": 375,
+            "$_XNOR_": 40,
+            "$_XOR_": 59
+         }
+      }
+}
+

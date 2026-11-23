@@ -1,0 +1,38 @@
+53. Printing statistics.
+
+=== estacionamiento_top ===
+
+   Number of wires:               1167
+   Number of wire bits:           1376
+   Number of public wires:          28
+   Number of public wire bits:     167
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1346
+     $_ANDNOT_                     394
+     $_AND_                         35
+     $_MUX_                        136
+     $_NAND_                        95
+     $_NOR_                         28
+     $_NOT_                         10
+     $_ORNOT_                       53
+     $_OR_                         375
+     $_XNOR_                        40
+     $_XOR_                         59
+     sky130_fd_sc_hd__dfrtp_2      118
+     sky130_fd_sc_hd__dfstp_2        3
+
+   Area for cell type $_NOT_ is unknown!
+   Area for cell type $_AND_ is unknown!
+   Area for cell type $_NAND_ is unknown!
+   Area for cell type $_OR_ is unknown!
+   Area for cell type $_NOR_ is unknown!
+   Area for cell type $_XOR_ is unknown!
+   Area for cell type $_XNOR_ is unknown!
+   Area for cell type $_ANDNOT_ is unknown!
+   Area for cell type $_ORNOT_ is unknown!
+   Area for cell type $_MUX_ is unknown!
+
+   Chip area for module '\estacionamiento_top': 3179.299200
+

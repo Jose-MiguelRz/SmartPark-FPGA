@@ -1,0 +1,34 @@
+# Quartus (se regeneran al compilar)
+quartus/db/
+quartus/incremental_db/
+quartus/output_files/
+quartus/simulation/
+quartus/greybox_tmp/
+quartus/*.qws
+quartus/*.bak
+quartus/c5_pin_model_dump.txt
+
+# Simulación
+simulacion/build/
+*.vvp
+*.vcd
+*.wlf
+
+# Active-HDL
+simulacion_50_cajones/work/
+simulacion_50_cajones/*.lib
+*.asdb
+
+# LaTeX
+docs/latex/*.aux
+docs/latex/*.log
+docs/latex/*.out
+docs/latex/*.toc
+docs/latex/*.lof
+docs/latex/*.lot
+docs/latex/*.synctex.gz
+
+# Sistema
+__pycache__/
+.DS_Store
+Thumbs.db

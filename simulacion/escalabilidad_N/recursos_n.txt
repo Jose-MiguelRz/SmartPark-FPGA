@@ -1,0 +1,7 @@
+N=2 W=2 FF=3 LUT=10 length=8
+N=8 W=4 FF=5 LUT=75 length=27
+N=16 W=5 FF=6 LUT=166 length=44
+N=32 W=6 FF=7 LUT=355 length=56
+N=50 W=6 FF=7 LUT=560 length=87
+N=64 W=7 FF=8 LUT=765 length=67
+N=128 W=8 FF=9 LUT=1664 length=120

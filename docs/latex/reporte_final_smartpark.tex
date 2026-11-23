@@ -1,0 +1,988 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage[margin=2.15cm,headheight=15pt]{geometry}
+\usepackage{lmodern,microtype,graphicx,xcolor,booktabs,tabularx,array,amsmath,amssymb,enumitem,fancyhdr,tikz,xurl,float,caption,subcaption,longtable,multirow}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds}
+\usepackage{listings}
+\lstdefinestyle{verilog}{language=Verilog,basicstyle=\ttfamily\scriptsize,frame=single,breaklines=true,
+  keywordstyle=\bfseries\color{azulp},commentstyle=\itshape\color{gray},columns=fullflexible,showstringspaces=false,
+  captionpos=b,aboveskip=6pt,belowskip=7pt,xleftmargin=3mm,xrightmargin=3mm,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+\usepackage[hidelinks]{hyperref}
+\definecolor{verdeudlap}{HTML}{1A5632}
+\definecolor{doradoudlap}{HTML}{C49A2A}
+\definecolor{azulp}{HTML}{234E70}
+\hypersetup{pdftitle={SmartPark: estacionamiento inteligente basado en FPGA con redireccion Round Robin},pdfauthor={Miguel Angel Garcia Arrieta; Jose Miguel Ruiz Marquez}}
+\urlstyle{same}
+\graphicspath{{figuras/}{./}}
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist[itemize]{nosep,leftmargin=16pt}
+\setlist[enumerate]{nosep,leftmargin=20pt}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small LRT3032 -- Sistemas Embebidos}\fancyhead[R]{\small SmartPark | FPGA}\fancyfoot[C]{\thepage}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcommand{\pendiente}{\textit{pendiente}}
+% URL del repositorio: SUSTITUIR por el enlace real antes de entregar.
+\newcommand{\repourl}{\textbf{[INSERTAR URL DE GITHUB]}}
+\input{diagramas.tex}
+\newcommand{\ajustar}[1]{\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{#1}}
+
+\begin{document}
+% =====================================================================
+\begin{titlepage}
+\thispagestyle{empty}\centering\vspace*{-1cm}
+{\color{verdeudlap}\rule{\textwidth}{2pt}\par}\vspace{0.6cm}
+{\Large\scshape Universidad de las Américas Puebla\par}\vspace{0.5cm}
+\IfFileExists{Escudo.png}{\includegraphics[width=0.18\linewidth]{Escudo.png}}{\fbox{\parbox[c][2.4cm][c]{0.18\linewidth}{\centering\small Escudo UDLAP}}}\par
+\vspace{0.5cm}
+{\normalsize\scshape Departamento de Computación, Electrónica y Mecatrónica\par}
+\vspace{0.2cm}
+{\normalsize\scshape LRT3032-3 -- Sistemas Embebidos\par}
+\vspace{0.6cm}
+{\color{doradoudlap}\rule{0.85\textwidth}{1.5pt}\par}\vspace{0.4cm}
+{\huge\bfseries Reporte del proyecto final\par}\vspace{0.25cm}
+{\Large\bfseries SmartPark: estacionamiento inteligente basado en FPGA\par}\vspace{0.25cm}
+{\large Detección ultrasónica, estado de validez y redirección Round Robin implementados en hardware digital\par}
+\vspace{0.55cm}
+{\color{doradoudlap}\rule{0.85\textwidth}{1.5pt}\par}\vspace{0.75cm}
+\begin{minipage}[t]{0.58\textwidth}\raggedright\textbf{Integrantes:}\\[0.35em]
+Miguel Ángel García Arrieta\\ Matrícula 181266\\[0.35em]
+José Miguel Ruiz Márquez\\ Matrícula 180200
+\end{minipage}\hfill
+\begin{minipage}[t]{0.38\textwidth}\raggedleft\textbf{Profesor:}\\[0.35em]
+Dr. Gerardo Ulises Díaz Arango\end{minipage}
+\vfill
+{\small Repositorio del proyecto: \repourl\par}\vspace{0.4cm}
+{\scshape San Andrés Cholula, Puebla, México\\ Noviembre de 2026\par}\vspace{0.3cm}
+{\color{verdeudlap}\rule{\textwidth}{2pt}\par}
+\end{titlepage}
+\setcounter{page}{1}
+
+% =====================================================================
+\begin{abstract}
+\noindent En los estacionamientos de universidades, hospitales y plazas comerciales, los conductores no saben qué zona tiene lugares libres y recorren la instalación a ciegas: pierden tiempo, consumen combustible y congestionan los accesos. SmartPark propone nodos de estacionamiento basados en FPGA que publican la disponibilidad \emph{confirmada} de cada cajón y orientan al conductor hacia una alternativa válida, sin depender de Internet. A partir de la propuesta CACEI--ABET previa del equipo, se construyó un nodo físico con una tarjeta DE10-Lite (Intel MAX 10), dos sensores ultrasónicos HC-SR04, cuatro LEDs externos y cuatro displays. Toda la función principal ---disparo y medición del eco con resolución de 20~ns, clasificación con filtro de dos muestras, estado explícito de validez, arbitraje Round Robin con antirrebote y visualización--- se ejecuta en Verilog dentro de la FPGA. El diseño se describe con cinco diagramas de estados y se verificó con bancos de prueba automatizados: 28 de 28 verificaciones funcionales aprobadas; umbral exacto en 870~$\mu$s (15.0~cm); latencia simulada con los tiempos reales de 137--265~ms ante un cambio de ocupación y de 34--158~ms para excluir un sensor desconectado, en concordancia con el modelo analítico; y 121 registros y 228 celdas lógicas ($\approx$0.5\% de la FPGA). Para demostrar la escalabilidad, a solicitud del profesor se simuló en Active-HDL una versión de \textbf{50 cajones} (17 de 17 pruebas aprobadas) y se añadió una generalización paramétrica de $N$ cajones verificada con 10\,157 comprobaciones contra un modelo de referencia, cuyo costo crece de forma casi lineal (560 celdas lógicas para $N=50$). Como punto extra, el mismo HDL se llevó a un layout de circuito integrado con OpenLane y SKY130: un chip de 0.021~mm$^2$ que pasa DRC, LVS y tiempos sin errores. El reporte compara la propuesta con soluciones comerciales, académicas y cinco patentes; describe la ruta para protegerla ante el IMPI y distingue con claridad lo construido, lo simulado y lo pendiente de medir en campo.
+
+\medskip\noindent\textbf{Palabras clave:} FPGA, estacionamiento inteligente, Verilog, máquinas de estados, HC-SR04, Round Robin, fallo seguro, escalabilidad, patentes.
+\end{abstract}
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introducción}
+\subsection{Problema y motivación}
+Buscar estacionamiento genera tráfico que no lleva a ningún destino. Shoup revisó 16 estudios realizados entre 1927 y 2001: en promedio, encontrar un lugar tomó 8.1~minutos y alrededor del 30\% del tráfico en zonas congestionadas correspondía a vehículos buscando dónde estacionarse \cite{shoup2006}. Las revisiones de Lin \textit{et al.}, Barriga \textit{et al.} y Raj y Shetty coinciden en que conocer la ocupación de cada cajón es la base de cualquier sistema de estacionamiento inteligente \cite{lin2017,barriga2019,raj2024}.
+
+El equipo partió de un caso concreto: el campus de la UDLAP en San Andrés Cholula. En horas pico, justo antes de las clases, los estudiantes que llegan en automóvil no saben qué estacionamiento cercano a su edificio tiene lugares, y los recorren uno tras otro. La presión sobre el campus crece: el informe de actividades 2025--2026 reporta 3\,078 estudiantes de nuevo ingreso \cite{udlap2026}. El patrón se repite en otros campus mexicanos; en el IPN Zacatenco, con cerca de cuatro mil cajones, solo existe un control en el acceso, sin registro del estacionamiento ni del cajón ocupado \cite{posadas2025}. A ello se suma la seguridad personal: en septiembre de 2026, el 84.5\% de los adultos de la ciudad de Puebla consideró inseguro vivir en ella \cite{inegi2026}, por lo que reducir caminatas largas hacia estacionamientos lejanos tiene un beneficio adicional.
+
+La propuesta ABET del equipo identificó tres causas raíz \cite{abet2026}: (i) no hay información en tiempo real sobre lugares libres; (ii) los estacionamientos no están conectados, de modo que uno lleno no puede orientar hacia otro; y (iii) varios conductores persiguen el mismo lugar. Con supuestos explícitos (2\,000 búsquedas diarias de 5~min a 13~km/h durante 160 días de clase), ese documento estimó para la UDLAP del orden de 26\,700 horas-conductor, 36\,700~L de gasolina y 86~t de CO$_2$ al año dedicadas a buscar lugar, y un ahorro de unas 43~t de CO$_2$ anuales si el tiempo de búsqueda se redujera a la mitad \cite{abet2026,epa}. Son estimaciones por validar en un piloto, pero dimensionan el problema.
+
+Existe un problema adicional, menos visible: \textbf{la información incorrecta es peor que la ausencia de información}. Un sistema que anuncia como libre un cajón cuyo sensor está desconectado envía al conductor a un lugar inexistente. Por ello, SmartPark separa explícitamente tres condiciones por cajón ---libre, ocupado y \emph{desconocido}--- y nunca recomienda un destino que no haya sido confirmado por una lectura válida.
+
+El problema no se limita a la UDLAP: aparece en hospitales (donde el acceso rápido importa), oficinas de gobierno, plazas comerciales e instalaciones industriales. La solución se diseñó como un nodo genérico que solo cambia de parámetros (número de cajones, umbral y prioridades) según la instalación. El curso exige además que la FPGA sea el núcleo del sistema; la propuesta aprovecha esa restricción: la medición de tiempo, el filtrado y la decisión se implementan como hardware síncrono, con temporización determinista y sin software intermedio.
+
+\subsection{Objetivos}
+\textbf{Objetivo general.} Diseñar, implementar y verificar en una FPGA DE10-Lite un nodo de estacionamiento de dos cajones que detecte la ocupación con sensores ultrasónicos, distinga lecturas válidas de inválidas y recomiende automáticamente un destino confirmado mediante prioridad circular, como base de una red local extensible de nodos.
+
+\textbf{Objetivos específicos.}
+\begin{enumerate}[label=O\arabic*.]
+\item Integrar dos HC-SR04 con acondicionamiento de nivel lógico hacia los GPIO de la FPGA.
+\item Implementar en Verilog la generación de TRIG, la medición del ancho de ECHO y la clasificación con un umbral configurable (15~cm).
+\item Indicar el estado de cada cajón en LEDs rojo/verde y presentar estado, conteo y destino en cuatro displays.
+\item Implementar la selección Round Robin con redirección automática y exclusión de sensores sin lectura válida.
+\item Verificar el diseño mediante compilación en Quartus, bancos de prueba automatizados, análisis de latencia y pruebas en el prototipo.
+\end{enumerate}
+
+\subsection{Alcance y delimitaciones}
+El prototipo físico tiene \textbf{dos cajones instrumentados} controlados por una sola FPGA. No incluye barreras, pagos, reconocimiento de placas, reservas ni despliegue en un estacionamiento real. La propuesta ABET previa contemplaba varias FPGA comunicadas y un coordinador \cite{abet2026}; esa arquitectura se presenta en la Sección~\ref{sec:red} como \emph{extensión diseñada}, no como función construida. Las mediciones instrumentales sobre el montaje (voltajes con multímetro, anchos con analizador lógico y tasa de aciertos en campo) quedan como trabajo pendiente y se indican así donde corresponde.
+
+\subsection{Contribuciones y originalidad}
+\begin{itemize}
+\item \textbf{Estado de validez explícito con política de fallo seguro:} un cajón sin eco en 30~ms pasa a \emph{desconocido} y se excluye del conteo y de la recomendación (\texttt{libres = valido \& \textasciitilde ocupado}).
+\item \textbf{Filtro de confirmación de dos muestras} que elimina cambios por una lectura espuria aislada, con latencia acotada analíticamente.
+\item \textbf{Redirección local con prioridad circular} y antirrebote, todo en hardware, con salida ``sin destino'' cuando ninguna alternativa está confirmada.
+\item \textbf{Verificación cuantitativa reproducible}: bancos de prueba automatizados, barrido del umbral, 120 ensayos de latencia y estimación de recursos.
+\item \textbf{Escalabilidad demostrada en simulación} a 50 cajones (Active-HDL) y una versión paramétrica de $N$ cajones verificada contra un modelo de referencia.
+\item \textbf{Ruta de protección industrial} ante el IMPI, con reivindicaciones y dibujos propios.
+\end{itemize}
+
+\subsection{Del ABET al reporte final: qué hicimos}\label{sec:historia}
+El proyecto se desarrolló en cuatro etapas. \textbf{(1) Propuesta (octubre de 2026).} El reporte CACEI--ABET del equipo planteó una red de nodos FPGA por estacionamiento, un coordinador del campus, redirección entre estacionamientos y reservas sin conflictos, con interruptores como sensores emulados y un enlace UART entre dos tarjetas en la etapa del curso \cite{abet2026}. \textbf{(2) Prototipo físico (noviembre de 2026).} Al implementar, el equipo priorizó el sensado real en lugar de interruptores: se integraron dos HC-SR04 con divisores de voltaje, se diseñaron en Verilog las FSM de adquisición y clasificación, el estado de validez y el asignador Round Robin, y se depuró la integración en Quartus (asignación de pines, bancos de E/S y polaridad de LEDs). \textbf{(3) Prueba de escalabilidad.} Como el montaje solo tiene dos sensores, el profesor solicitó demostrar que la lógica funciona con muchos más cajones; el equipo simuló en Active-HDL una versión de 50 posiciones (Sección~\ref{sec:sim50}). \textbf{(4) Verificación y documentación.} Se ejecutaron bancos de prueba automatizados, análisis de latencia y de recursos, y se redactó la ruta de protección industrial (Sección~\ref{sec:patente}).
+
+\begin{table}[H]\centering\small\caption{Propuesta ABET frente a lo realizado en el proyecto final.}\label{tab:abet}
+\begin{tabularx}{\textwidth}{p{4.0cm}p{4.4cm}Y}\toprule Elemento & Propuesta ABET \cite{abet2026} & Proyecto final\\\midrule
+Sensado de ocupación & Interruptores (sensores emulados) & \textbf{Dos HC-SR04 reales} con medición de eco en hardware\\
+Estado de falla & Estado \emph{unknown} nunca contado como libre & Implementado: \texttt{valido} y exclusión tras timeout\\
+Filtro de lecturas & $K=3$ lecturas concordantes & Implementado con $K=2$ (latencia menor, Sección~\ref{sec:calculos})\\
+Selección de destino & Árbitro Round Robin & Implementado con prioridad circular y antirrebote\\
+Número de cajones & Hasta 8 por tarjeta (emulados) & 2 físicos; \textbf{50 en simulación}\\
+Enlace entre FPGA & UART entre dos tarjetas & Diseñado (trama y FSM 4); no construido\\
+Reservas y app & Reserva atómica y maqueta de app & Trabajo futuro\\
+\bottomrule\end{tabularx}\end{table}
+El cambio de prioridad fue deliberado: un sensor real expone problemas (niveles de voltaje, ecos ausentes, rebotes) que un interruptor oculta, y esos problemas motivaron el estado de validez, que es la aportación central del nodo.
+
+
+
+\subsection{Organización del documento}
+La Sección~\ref{sec:edo} revisa el estado del arte y la \ref{sec:fund} el fundamento técnico; la \ref{sec:met} describe la metodología, con cálculos de diseño y diagramas de estados; la \ref{sec:casos} define los casos de estudio; la \ref{sec:res} presenta los resultados, incluida la escalabilidad a 50 cajones; y la \ref{sec:comp} el análisis comparativo cualitativo y cuantitativo. Las Secciones \ref{sec:impacto}, \ref{sec:red} y \ref{sec:patente} tratan el impacto, la extensión a red y la protección industrial; la \ref{sec:openlane} presenta el punto extra (layout del circuito con OpenLane y SKY130); y la \ref{sec:concl} concluye.
+
+% =====================================================================
+\section{Estado del arte}\label{sec:edo}
+\subsection{Detección y guía de estacionamiento}
+Barriga \textit{et al.} clasifican las tecnologías de estacionamiento inteligente en sensado, comunicaciones y servicios de información \cite{barriga2019}; Lin \textit{et al.} revisan además los esquemas de asignación y reserva \cite{lin2017}. Kianpisheh \textit{et al.} proponen sensores ultrasónicos por cajón con indicadores para guiar al conductor \cite{kian2012}, que es el enfoque más cercano al prototipo. La alternativa de visión por computadora, ejemplificada por el conjunto de datos PKLot \cite{pklot2015}, cubre muchos cajones con una cámara, pero depende de iluminación, capacidad de cómputo y tratamiento de imágenes. Geng y Cassandras abordan el problema de asignación óptima con reservas \cite{geng2011}, un nivel que SmartPark solo plantea como trabajo futuro.
+
+\subsection{Sistemas de estacionamiento sobre FPGA}
+Kaur y Singh implementan un controlador de estacionamiento con máquinas de estados en una Virtex-5: sensores infrarrojos envían el estado de los cajones mediante un enlace de RF con codificador/decodificador, y la FPGA gestiona LCD, puerta y LEDs para 32 cajones en RTL \cite{kaur2013}. Vinod y Megalingam presentan un sistema de estacionamiento en FPGA descrito en Verilog y lo comparan con soluciones basadas en microcontrolador \cite{vinod2025}. Ambos confirman que la FPGA es una plataforma adecuada para este control; sin embargo, ninguno de los dos trata como requisito central la \emph{validez} de la lectura ni la exclusión de sensores fallidos antes de recomendar un destino.
+
+\subsection{Soluciones académicas y comerciales: comparación cuantitativa}
+La Tabla~\ref{tab:soluciones} resume soluciones representativas con los datos que reportan sus fuentes. Las cámaras con redes neuronales convolucionales pueden ejecutarse directamente en cámaras inteligentes y vigilar muchos cajones a la vez \cite{amato2017}, pero procesan imágenes. Los nodos magnéticos inalámbricos por cajón alcanzan exactitudes superiores al 98\% y baterías de más de cinco años \cite{zhang2013}, y entre las tecnologías LPWA (LoRa, Sigfox, NB-IoT) los dispositivos LoRa son los de menor consumo \cite{perkovic2020}; ambos requieren obra civil, pasarela y nube. Los sistemas comerciales ultrasónicos con indicador LED por cajón cuestan entre 300 y 500~USD por lugar instalado \cite{usdot2020}. Las reservas centralizadas eliminan conflictos, pero dependen de un servidor \cite{geng2011}, y el prototipo web del IPN registra el acceso y la ocupación mediante una aplicación \cite{posadas2025}.
+\begin{table}[H]\centering\footnotesize\caption{Soluciones existentes: datos reportados y limitaciones.}\label{tab:soluciones}
+\begin{tabularx}{\textwidth}{p{2.7cm}p{3.6cm}p{3.0cm}Y}\toprule Enfoque & Evidencia reportada & Ventaja & Limitación frente a SmartPark\\\midrule
+Cámara + CNN \cite{amato2017} & CNN pequeña ejecutada en cámaras inteligentes, sin servidor central & Una cámara cubre varios cajones & Procesa imágenes (privacidad); depende de iluminación y ángulo\\
+Nodos magnéticos inalámbricos \cite{zhang2013} & Exactitud $>98\%$; batería $>5$ años; 82 nodos en calle & Exactitud y bajo consumo & Obra en pavimento, pasarela; solo informa\\
+Sensores LPWA \cite{perkovic2020} & LoRa con el menor consumo entre LPWA & Cobertura amplia & Infraestructura de red y nube\\
+Guía ultrasónica comercial \cite{usdot2020} & 300--500 USD por cajón instalado & LED por cajón & Costo alto y sistema propietario\\
+Reserva en servidor \cite{geng2011} & Asignación óptima con reservas & Evita conflictos & Requiere servidor, app y conectividad\\
+Prototipo IPN \cite{posadas2025} & Control web para un campus de $\approx$4\,000 cajones & Antecedente mexicano & Basado en aplicación web y base de datos\\
+\textbf{SmartPark} & Nodo FPGA verificado; 50 cajones en simulación & Validez explícita, sin Internet, determinista & Escala de laboratorio; red no construida\\
+\bottomrule\end{tabularx}\end{table}
+Con precios supuestos de 2026, la propuesta ABET estimó un costo de materiales de alrededor de 9~USD por cajón para un nodo de 32 cajones (sensor, LED y la tarjeta prorrateada, sin mano de obra) \cite{abet2026}, frente a los 300--500~USD por cajón de la solución comercial ultrasónica \cite{usdot2020}. La cifra debe validarse con cotizaciones reales y costos de instalación.
+
+\subsection{Patentes relacionadas}
+Se revisaron cinco documentos de patente públicos. La Tabla~\ref{tab:patentes} resume su relación con SmartPark.
+\begin{table}[H]\centering\footnotesize\caption{Documentos de patente comparados con SmartPark.}\label{tab:patentes}
+\begin{tabularx}{\textwidth}{p{2.6cm}p{4.2cm}p{3.0cm}Y}\toprule Documento & Contenido técnico & Coincidencia & Diferencia con SmartPark\\\midrule
+US 7,825,827 B2 \cite{patent7825827} & Guía con nodos sensores, servidor de gestión, cámara de matrícula y reservas. & Sensado y guía. & Sin servidor ni imágenes; la guía por ocupación no es nueva.\\
+US 10,311,723 B2 \cite{patent10311723} & Gestión de estacionamientos de varias áreas con servidores. & Múltiples zonas. & La red de SmartPark es diseño futuro.\\
+US 12,711,149 B2 \cite{patent12711149} & Infraestructura con base de datos distribuida para disponibilidad y reservas. & Estado distribuido. & Sin blockchain ni reservas.\\
+US 9,183,748 B2 \cite{patent9183748} & Disponibilidad combinando ultrasonido y cámara. & Ultrasonido. & Umbral de ECHO sin fusión con cámara.\\
+US 2007/0050240 A1 \cite{patent20070050240} & Red inalámbrica de sensores, señalización y gateways. & Nodos distribuidos. & Antecedente cercano de la red propuesta.\\
+\bottomrule\end{tabularx}\end{table}
+Los antecedentes muestran que ni la detección por cajón, ni la guía, ni los nodos distribuidos son novedosos por sí mismos; la Sección~\ref{sec:patente} explica qué combinación sí podría reivindicarse y cómo.
+
+\subsection{Comparación cualitativa}
+\begin{table}[H]\centering\small
+\caption{Comparación cualitativa de enfoques de detección y guía.}\label{tab:cualit}
+\begin{tabularx}{\textwidth}{p{2.6cm}YYYY}\toprule
+Criterio & MCU + ultrasonido \cite{kian2012} & Cámara + visión \cite{pklot2015} & FPGA + IR/RF \cite{kaur2013} & SmartPark (FPGA + ultrasonido)\\\midrule
+Detección & Por cajón & Varias plazas por cámara & Por cajón & Por cajón\\
+Procesamiento & Secuencial en software & Clasificación de imagen & FSM en HDL & FSM en HDL, canales en hardware\\
+Estado de validez & Depende del programa & Depende del modelo & No reportado & Explícito; excluye sensor sin eco\\
+Redirección & Según diseño & Según software & Indicadores de cajón & Automática con prioridad circular\\
+Privacidad & Sin imágenes & Requiere tratamiento de imágenes & Sin imágenes & Sin imágenes\\
+Dependencia de red & Variable & Habitual & Enlace RF local & Ninguna en el nodo\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Originalidad de la propuesta}
+La aportación de SmartPark no está en detectar un auto, sino en la \textbf{combinación} de: (i) un estado de validez explícito por cajón que transforma una falla del sensor en ``desconocido'' y no en ``libre''; (ii) un filtro de confirmación que acota los falsos cambios con latencia conocida; (iii) una selección circular que solo considera destinos confirmados; y (iv) una arquitectura que puede extenderse a varios nodos con caducidad de datos. Todo ello se implementa en hardware reconfigurable de bajo costo y se valida con pruebas automatizadas. La novedad jurídica de esta combinación no se afirma: requeriría una búsqueda de anterioridades formal (Sección~\ref{sec:patente}).
+
+% =====================================================================
+\section{Fundamento técnico}\label{sec:fund}
+\subsection{Medición ultrasónica con HC-SR04}
+El HC-SR04 opera a 5~V y 15~mA, mide de 2 a 400~cm con una resolución nominal de 0.3~cm y un ángulo de detección de 15$^\circ$; requiere un pulso TRIG de al menos 10~$\mu$s y entrega en ECHO un pulso cuyo ancho es proporcional a la distancia \cite{hcsr04}. El fabricante sugiere un ciclo de medición mayor a 60~ms para evitar que el eco de una medición interfiera con la siguiente \cite{hcsr04}. Con velocidad del sonido $c\approx343$~m/s a 20~$^\circ$C \cite{halliday}, el tiempo de ida y vuelta es
+\begin{equation}
+t_{\mathrm{echo}} = \frac{2d}{c}\quad\Longrightarrow\quad d_{\mathrm{cm}}\approx\frac{t_{\mathrm{echo},\mu s}}{58}.\label{eq:dist}
+\end{equation}
+
+\subsection{Máquinas de estados síncronas y sincronización}
+Una máquina de estados finitos (FSM) síncrona cambia de estado solo en el flanco de reloj, lo que hace su temporización predecible: con un reloj de 50~MHz, un contador mide intervalos con resolución de 20~ns. Las señales externas asíncronas (ECHO, botones) se pasan por dos registros en cascada para reducir la probabilidad de metaestabilidad antes de usarlas en la lógica.
+
+\subsection{Arbitraje Round Robin}
+Un árbitro Round Robin concede un recurso rotando la prioridad entre solicitantes, de modo que ninguno quede postergado indefinidamente. En SmartPark los ``solicitantes'' son los cajones candidatos: el árbitro elige el cajón preferido si está confirmado como libre y, si no, el siguiente en orden circular.
+
+% =====================================================================
+\section{Metodología}\label{sec:met}
+\subsection{Arquitectura y protagonismo de la FPGA}
+La Figura~\ref{fig:arq} muestra la arquitectura RTL. Los HC-SR04 son transductores: reciben TRIG y devuelven un pulso; los divisores, resistencias y LEDs son componentes pasivos. \textbf{Toda la función de procesamiento, control y decisión reside en la FPGA}, como resume la Tabla~\ref{tab:protagonismo}.
+
+
+\begin{table}[H]\centering\footnotesize\caption{Reparto de funciones entre la FPGA y los dispositivos externos.}\label{tab:protagonismo}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{6.3cm}p{1.9cm}Y}\toprule Función & Ejecuta & Implementación\\\midrule
+Generación del pulso TRIG (12 $\mu$s) & FPGA & FSM 1, contador de 600 ciclos\\
+Medición del ancho de ECHO & FPGA & Contador de 20 ns por cuenta\\
+Sincronización de entradas asíncronas & FPGA & 2 registros por señal\\
+Clasificación libre/ocupado y filtrado & FPGA & FSM 2, comparador contra 43\,500 ciclos\\
+Detección de falla (timeout) y validez & FPGA & FSM 1 y 2\\
+Arbitraje Round Robin y redirección & FPGA & \texttt{asignador\_rr}, FSM 3b\\
+Antirrebote de KEY1 & FPGA & FSM 3a, 10 ms\\
+Conteo de libres y decodificación de displays & FPGA & Lógica combinacional\\
+Emisión y recepción ultrasónica & HC-SR04 & Transductor (no procesa decisiones)\\
+Adaptación de nivel e indicación & Pasivos & Divisor 1k/2k, resistencias, LEDs\\
+\midrule
+\multicolumn{3}{>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2\tabcolsep}}{\textbf{8 de 8 funciones de procesamiento y control se ejecutan en la FPGA (100\%); no se usa MCU, PC ni ESP32.}}\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{figure}[!tb]\centering
+\ajustar{\DiagArquitectura}
+\caption{Arquitectura RTL del nodo. Cada bloque azul es lógica Verilog dentro de la FPGA; los bloques grises son dispositivos externos.}\label{fig:arq}
+\end{figure}
+
+\subsection{Hardware: materiales y conexiones}
+\begin{table}[H]\centering\small\caption{Materiales del prototipo de dos cajones.}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{6.4cm}p{1.6cm}Y}\toprule Componente & Cantidad & Función\\\midrule
+DE10-Lite (Intel MAX 10, 10M50DAF484C7G) & 1 & Control, procesamiento y visualización\\
+HC-SR04 & 2 & Detección de presencia por distancia\\
+LED rojo / LED verde & 2 / 2 & Indicación de ocupado / libre\\
+Resistencias de 330~$\Omega$ & 4 & Limitación de corriente de LEDs\\
+Resistencias de 1~k$\Omega$ y 2~k$\Omega$ & 2 + 2 & Divisores de ECHO (5 V $\to$ 3.3 V)\\
+Protoboards y cables Dupont & Varias & Montaje\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\small\caption{Asignación de señales en el conector JP1.}\label{tab:jp1}
+\begin{tabularx}{\textwidth}{p{3.6cm}p{2.3cm}Y}\toprule Señal & JP1 & Nota\\\midrule
+TRIG 1 / ECHO 1 & 1 / 2 & ECHO con divisor 1~k$\Omega$--2~k$\Omega$\\
+TRIG 2 / ECHO 2 & 3 / 4 & Divisor independiente\\
+Rojo 1 / Rojo 2 & 9 / 10 & 330~$\Omega$ por LED\\
+Verde 1 / Verde 2 & 15 / 16 & 330~$\Omega$ por LED\\
+$+5$ V / GND & 11 / 12 & Alimentación de sensores y referencia común\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{figure}[H]\centering
+\ajustar{\DiagEsquematico}
+\caption{Esquemático de un canal (sensor 1). El canal 2 repite la topología con TRIG = JP1-3, ECHO = JP1-4, rojo = JP1-10 y verde = JP1-16.}\label{fig:esq}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{subfigure}[t]{.56\linewidth}\centering\includegraphics[width=\linewidth,height=6.3cm,keepaspectratio]{montaje_general.jpg}\caption{Montaje general.}\end{subfigure}\hfill
+\begin{subfigure}[t]{.40\linewidth}\centering\includegraphics[width=\linewidth,height=6.3cm,keepaspectratio]{prototipo_superior.jpg}\caption{Protoboards, sensores y GPIO.}\end{subfigure}
+\caption{Prototipo construido: DE10-Lite, dos HC-SR04, divisores de ECHO y LEDs indicadores.}\label{fig:montaje}
+\end{figure}
+
+\subsection{Diseño del experimento: cálculos comentados}\label{sec:calculos}
+Los parámetros del HDL se derivan de las especificaciones del sensor y del reloj. Cada cálculo indica qué decisión de diseño justifica.
+
+\textbf{(1) Nivel de ECHO.} El HC-SR04 entrega 5~V y los GPIO de la DE10-Lite trabajan a 3.3~V, por lo que se usa un divisor:
+\begin{equation}V_{\mathrm{ECHO,FPGA}}=5\,\frac{2\,\mathrm{k}\Omega}{1\,\mathrm{k}\Omega+2\,\mathrm{k}\Omega}\approx 3.33\ \mathrm V.\end{equation}
+El valor queda 30~mV por encima de 3.3~V nominal; con resistencias de 5\% puede variar entre 3.17 y 3.48~V. Se recomienda verificarlo con multímetro y, si se requiere margen, usar 1.2~k$\Omega$/2~k$\Omega$ ($\approx3.13$~V). TRIG no necesita adaptación: 3.3~V supera el umbral de entrada TTL del sensor.
+
+\textbf{(2) Corriente de LEDs.} Con $V_F\approx2.0$~V (rojo) y 330~$\Omega$: $I=(3.3-2.0)/330\approx3.9$~mA; para verde con $V_F\approx2.2$~V, $I\approx3.3$~mA. Como rojo y verde de un cajón son mutuamente excluyentes, solo hay dos LEDs encendidos a la vez ($\leq8$~mA en total).
+
+\textbf{(3) Duración de TRIG.} El sensor exige $\geq10~\mu$s; se eligen 12~$\mu$s (20\% de margen): $N_{\mathrm{TRIG}}=12~\mu\mathrm{s}\times50~\mathrm{MHz}=600$ ciclos.
+
+\textbf{(4) Umbral de ocupación.} Para $d_{\mathrm{umbral}}=15$~cm, por (\ref{eq:dist}): $t=15\times58=870~\mu$s, es decir
+\begin{equation}N_{\mathrm{umbral}}=15\cdot58\cdot50=43\,500\ \text{ciclos}.\end{equation}
+El umbral se precalcula al sintetizar; la FPGA solo compara enteros y no divide. Ejemplos: un objeto a 8~cm produce $\approx464~\mu$s (ocupado) y uno a 25~cm $\approx1450~\mu$s (libre).
+
+\textbf{(5) Resolución de medición.} Un ciclo de 20~ns equivale a $20\,\mathrm{ns}/58\,\mu\mathrm{s}\approx3.4\times10^{-4}$~cm. La cuantización de la FPGA es casi 900 veces más fina que la resolución del sensor (0.3~cm), de modo que el error de medición está dominado por el transductor, no por la lógica.
+
+\textbf{(6) Timeout y pausa.} El timeout de 30~ms cubre ecos de hasta $\approx517$~cm, más allá del alcance de 400~cm, de modo que solo se dispara ante ausencia real de eco. La pausa de 65~ms supera los 60~ms recomendados entre mediciones \cite{hcsr04}; como los sensores se disparan por turnos, cada sensor descansa más de 130~ms y se evita la interferencia acústica cruzada.
+
+\textbf{(7) Ancho de los contadores.} Los contadores deben alcanzar $65\,\mathrm{ms}\times50\,\mathrm{MHz}=3.25\times10^6$ ($\lceil\log_2\rceil=22$ bits), $30\,\mathrm{ms}\times50\,\mathrm{MHz}=1.5\times10^6$ (21 bits) y $5\times10^5$ para el antirrebote (19 bits). El código usa 32 bits; la Sección~\ref{sec:recursos} cuantifica el ahorro de ajustarlos.
+
+\textbf{(8) Periodo de revisita y latencia esperada.} Cada adquisición dura
+\begin{equation}T_{\mathrm{adq}}(w)=t_{\mathrm{INICIO}}+t_{\mathrm{TRIG}}+t_{\mathrm{resp}}+w+t_{\mathrm{PAUSA}}\approx 65.21\,\mathrm{ms}+w,\end{equation}
+donde $t_{\mathrm{resp}}\approx200~\mu$s es el retardo del sensor (8 ciclos de 40~kHz) y $w$ el ancho de ECHO. Con dos canales libres ($w=1.45$~ms) un mismo sensor se vuelve a leer cada
+\begin{equation}T_{ch}=T_{\mathrm{adq}}(w_1)+T_{\mathrm{adq}}(w_2)\approx133.3\ \mathrm{ms}.\label{eq:tch}\end{equation}
+Un cambio físico necesita dos lecturas concordantes. Si ocurre justo antes de una lectura, se confirma una lectura después ($L\approx T_{ch}$); si ocurre justo después, espera casi dos periodos ($L\approx2T_{ch}$). Para instantes uniformemente distribuidos,
+\begin{equation}L_{\mathrm{cambio}}\in[T_{ch},\,2T_{ch}]\approx[133,\,267]\ \mathrm{ms},\qquad E[L_{\mathrm{cambio}}]\approx1.5\,T_{ch}\approx200\ \mathrm{ms}.\label{eq:lat}\end{equation}
+La pérdida de eco no se filtra: invalida el cajón en la primera lectura fallida, por lo que $L_{\mathrm{falla}}\in[30,\,T_{ch}+30]\approx[30,\,163]$~ms. Este sesgo es deliberado: es preferible reaccionar rápido a una falla que a un cambio de ocupación.
+
+\textbf{(9) Sensibilidad a la temperatura.} Con $c(T)\approx331.3+0.606\,T$ m/s, el umbral fijo de 870~$\mu$s corresponde a 14.41~cm a 0~$^\circ$C, 14.94~cm a 20~$^\circ$C y 15.33~cm a 35~$^\circ$C. La variación ($\pm0.5$~cm) es irrelevante para distinguir un vehículo del piso vacío, por lo que no se compensa.
+
+\subsection{Diagramas de estados}\label{sec:fsm}
+El control se describe con cinco diagramas de estados. FSM~1, 2, 3a y 3b están implementadas en el HDL entregado; FSM~4 es diseño de la extensión a red (Sección~\ref{sec:red}).
+
+\subsubsection{FSM 1: adquisición ultrasónica}
+La FSM~1 (Figura~\ref{fig:fsm1}) comparte un temporizador entre ambos sensores y dispara un solo canal por turno. Codifica cinco estados en 3 bits (\texttt{INICIO}=0, \texttt{DISPARO}=1, \texttt{ESPERA\_SUBIDA}=2, \texttt{MIDE\_ECHO}=3, \texttt{PAUSA}=4).
+\begin{figure}[H]\centering
+\ajustar{\DiagFSMadq}
+\caption{\textbf{FSM 1} (implementada): adquisición. La línea discontinua es la salida por timeout sin eco, que invalida el cajón en turno.}\label{fig:fsm1}
+\end{figure}
+En \texttt{DISPARO} se mantiene TRIG alto 600 ciclos; en \texttt{ESPERA\_SUBIDA} se espera el flanco de subida de ECHO con vigilancia de 30~ms; en \texttt{MIDE\_ECHO} se cuenta el ancho; al bajar ECHO se entrega la medición a la FSM~2. \texttt{PAUSA} espera 65~ms y alterna el canal.
+
+\subsubsection{FSM 2: clasificación y validez por cajón}
+El código no declara un tipo enumerado para la ocupación: la combinación de los registros \texttt{valido}, \texttt{ocupado}, \texttt{candidato} y \texttt{candidato\_valido} implementa la máquina equivalente de la Figura~\ref{fig:fsm2}, una por cajón. Los estados \texttt{\_PEND} representan una primera lectura discordante que aún no se confirma.
+\begin{figure}[H]\centering
+\ajustar{\DiagFSMcls}
+\caption{\textbf{FSM 2} (implementada): clasificación con filtro de dos muestras. ``Cerca'' significa ancho de ECHO $\leq43\,500$ ciclos ($\leq15$~cm). Un timeout desde cualquier estado válido lleva a \texttt{DESCONOCIDO}, que nunca se recomienda.}\label{fig:fsm2}
+\end{figure}
+\begin{table}[H]\centering\small\caption{Codificación de los estados de la FSM~2 en los registros del HDL.}
+\begin{tabularx}{\textwidth}{p{3.0cm}cccc Y}\toprule Estado & \texttt{valido} & \texttt{ocupado} & \texttt{cand.\_val.} & \texttt{candidato} & Elegible\\\midrule
+DESCONOCIDO & 0 & x & 0 & x & No\\
+LIBRE & 1 & 0 & 0 & x & Sí\\
+LIBRE\_PEND & 1 & 0 & 1 & 1 (cerca) & Sí (aún libre)\\
+OCUPADO & 1 & 1 & 0 & x & No\\
+OCUPADO\_PEND & 1 & 1 & 1 & 0 (lejos) & No (aún ocupado)\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsubsection{FSM 3a y 3b: antirrebote y prioridad Round Robin}
+El módulo \texttt{asignador\_rr.v} contiene dos máquinas. La FSM~3a (Figura~\ref{fig:fsm3a}) valida KEY1: un cambio solo se acepta si permanece estable 10~ms ($5\times10^5$ ciclos); cada pulsación validada invierte \texttt{rr\_offset}. La FSM~3b (Figura~\ref{fig:fsm3b}) define la preferencia como $\texttt{preferir\_dos}=\texttt{SW0}\oplus\texttt{rr\_offset}$ y calcula el destino de forma combinacional.
+\begin{figure}[H]\centering
+\ajustar{\DiagFSMdeb}
+\caption{\textbf{FSM 3a} (implementada): antirrebote de KEY1. Los estados \texttt{VALIDA\_*} corresponden a \texttt{debounce\_cnt} contando con \texttt{key\_sync} $\neq$ \texttt{key\_estable}.}\label{fig:fsm3a}
+\end{figure}
+\begin{figure}[H]\centering
+\ajustar{\DiagFSMrr}
+\caption{\textbf{FSM 3b} (implementada): prioridad circular. Cada estado incluye su función de salida; un cambio de SW0 reinicia \texttt{rr\_offset} a la prioridad base.}\label{fig:fsm3b}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Tabla de verdad del asignador (\texttt{destino}: 0 = sin destino, mostrado como ``-'').}\label{tab:rr}
+\begin{tabularx}{\textwidth}{cccC}\toprule \texttt{libres[1:0]} & PREFIERE\_1 & PREFIERE\_2 & Interpretación\\\midrule
+11 & 1 & 2 & Ambos libres: decide la prioridad\\
+01 & 1 & 1 & Solo el cajón 1 confirmado: redirección a 1\\
+10 & 2 & 2 & Solo el cajón 2 confirmado: redirección a 2\\
+00 & 0 & 0 & Ninguno confirmado (ocupados o sin lectura)\\
+\bottomrule\end{tabularx}
+\end{table}
+La prioridad rota por KEY1, no por cada vehículo, y la recomendación no constituye una reserva: un lugar puede ocuparse después de anunciarse.
+
+\subsection{Implementación en Verilog}
+La Tabla~\ref{tab:codigo} relaciona archivos, funciones y verificación.
+\begin{table}[H]\centering\small\caption{Archivos del diseño y su verificación.}\label{tab:codigo}
+\begin{tabularx}{\textwidth}{p{4.4cm}p{4.6cm}Y}\toprule Archivo o bloque & Función & Verificación\\\midrule
+\texttt{estacionamiento\_top.v} & FSM 1 y 2, conteo, LEDs y displays & \texttt{tb\_estacionamiento.v}, \texttt{tb\_casos.v}, \texttt{tb\_latencia.v}\\
+\texttt{asignador\_rr.v} & FSM 3a y 3b, destino & \texttt{tb\_asignador\_rr.v}, \texttt{tb\_casos.v}\\
+\texttt{digito\_7seg} & Decodificador del conteo (HEX1) & \texttt{tb\_casos.v}\\
+\texttt{estacionamiento.qsf/.sdc} & Pines, estándares de E/S y reloj de 50 MHz & Fitter de Quartus\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{lstlisting}[style=verilog,caption={Umbral precalculado y vector de cajones elegibles.}]
+localparam integer CICLOS_US     = CLK_HZ / 1000000;          // 50 ciclos por us
+localparam integer UMBRAL_CICLOS = UMBRAL_CM * 58 * CICLOS_US; // 43 500 ciclos
+wire cerca        = (ancho_echo <= UMBRAL_CICLOS);
+wire [1:0] libres = valido & ~ocupado;   // un cajon invalido nunca es "libre"
+\end{lstlisting}
+
+\begin{lstlisting}[style=verilog,caption={FSM 2: confirmación de dos muestras (fragmento de \texttt{MIDE\_ECHO}).}]
+if (!valido[canal]) begin                    // DESCONOCIDO -> LIBRE u OCUPADO
+    ocupado[canal] <= cerca;  valido[canal] <= 1'b1;
+end else if (ocupado[canal] == cerca) begin  // lectura concordante
+    candidato_valido[canal] <= 1'b0;         // *_PEND -> estado estable
+end else if (candidato_valido[canal] && candidato[canal] == cerca) begin
+    ocupado[canal] <= cerca;                 // 2.a lectura: confirma cambio
+    candidato_valido[canal] <= 1'b0;
+end else begin                               // 1.a lectura discordante
+    candidato[canal] <= cerca;  candidato_valido[canal] <= 1'b1;
+end
+\end{lstlisting}
+
+\begin{lstlisting}[style=verilog,caption={FSM 3b: selección circular con alternativa.}]
+wire preferir_dos = sw_sync[1] ^ rr_offset;
+if (!preferir_dos) destino = libres[0] ? 2'd1 : (libres[1] ? 2'd2 : 2'd0);
+else               destino = libres[1] ? 2'd2 : (libres[0] ? 2'd1 : 2'd0);
+\end{lstlisting}
+
+Los displays de la DE10-Lite son activos en bajo. La interfaz es HEX3 = cajón 1, HEX2 = cajón 2 (\texttt{F} libre, \texttt{0} ocupado, \texttt{-} sin lectura), HEX1 = número de libres confirmados y HEX0 = destino (\texttt{1}, \texttt{2} o \texttt{-}). Así, \texttt{0F12} significa: cajón 1 ocupado, cajón 2 libre, un lugar disponible, ir al 2. Además, LEDR0--1 indican ocupado, LEDR2--3 validez, LEDR6 que algún sensor no responde y LEDR7 que no hay destino.
+
+\subsection{Herramientas y flujo de trabajo}
+\begin{table}[H]\centering\small\caption{Herramientas empleadas.}
+\begin{tabularx}{\textwidth}{p{4.2cm}Y}\toprule Herramienta & Uso\\\midrule
+Intel Quartus Prime Lite 21.1 & Síntesis, asignación de pines, fitter y programación (\texttt{.sof}) de la MAX 10\\
+Icarus Verilog 12.0 & Simulación de los cuatro bancos de prueba automatizados\\
+Yosys 0.33 (\texttt{synth\_intel -family max10}) & Estimación independiente de recursos lógicos\\
+Aldec Active-HDL 12 & Simulación de escalabilidad a 50 cajones (Sección~\ref{sec:sim50})\\
+OpenLane 2 + SKY130 (Google Colab) & Flujo RTL-a-GDSII del punto extra (Sección~\ref{sec:openlane})\\
+Python 3 (matplotlib) & Procesamiento de bitácoras y figuras de resultados\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Estrategia de evaluación}
+La evaluación combina tres fuentes de evidencia: (a) \textbf{simulación funcional} con verificación automática de las salidas físicas (LEDs y los cuatro HEX) en cada caso de estudio; (b) \textbf{simulación temporal} con los parámetros reales para medir latencias y compararlas con el modelo (\ref{eq:lat}); y (c) \textbf{observación del prototipo} mediante fotografías de los displays y LEDs. En los bancos se modela el HC-SR04 como un pulso ECHO que sube 200~$\mu$s después de TRIG y dura $58\,d$~$\mu$s. Para acelerar la simulación se usa un reloj de 1~MHz; como todos los parámetros del HDL están expresados en microsegundos, la lógica temporal es la misma que a 50~MHz, lo que se verificó con una corrida cruzada a 50~MHz (Sección~\ref{sec:lat}).
+
+Para la validación instrumental en el montaje se definió el protocolo siguiente, cuyos resultados quedan pendientes:
+\begin{enumerate}
+\item Inspección sin energía: polaridad de LEDs, GND común, valores de resistencias.
+\item Medición con multímetro del riel de 5~V y del nodo ECHO acondicionado.
+\item Compilación y programación del \texttt{.sof}; verificación de estándares de E/S.
+\item Casos C1--C8 con objetos a 8~cm y 25--30~cm, 10 repeticiones por caso.
+\item Desconexión controlada de ECHO (con la alimentación apagada al recablear).
+\item Latencia con video temporizado o analizador lógico; registro de falsos libres.
+\end{enumerate}
+
+% =====================================================================
+\section{Casos de estudio}\label{sec:casos}
+\subsection{Casos funcionales del nodo de dos cajones}
+Los casos de la Tabla~\ref{tab:casos} cubren todas las combinaciones de \texttt{libres[1:0]}, ambas prioridades, la falla de cada sensor, la falla doble y la recuperación.
+\begin{table}[H]\centering\small\caption{Casos de estudio y salida esperada en HEX3--HEX0.}\label{tab:casos}
+\begin{tabularx}{\textwidth}{p{1.0cm}p{5.6cm}p{3.0cm}Y}\toprule Caso & Condición & Esperado & Propósito\\\midrule
+C0 & Recién encendido, sin lecturas & \texttt{--0-} & Arranque seguro\\
+C1 & Ambos libres, SW0 = 0 / SW0 = 1 & \texttt{FF21} / \texttt{FF22} & Prioridad base\\
+C2 & Cajón 1 ocupado & \texttt{0F12} & Redirección al 2\\
+C3 & Cajón 2 ocupado & \texttt{F011} & Redirección al 1\\
+C4 & Ambos ocupados & \texttt{000-} & Sin destino\\
+C5 & Sensor 1 sin eco & \texttt{-F12} & Exclusión por falla\\
+C6 & Sensor 2 sin eco & \texttt{F-11} & Exclusión por falla\\
+C7 & Ambos sin eco y reconexión & \texttt{--0-} $\to$ \texttt{FF21} & Falla total y recuperación\\
+C8 & KEY1 con ambos libres (dos veces) & \texttt{FF22} $\to$ \texttt{FF21} & Rotación circular\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Casos de robustez}
+\begin{itemize}
+\item \textbf{R1, lectura espuria:} un solo eco ``cercano'' entre lecturas lejanas no debe ocupar el cajón.
+\item \textbf{R2, rebote de botón:} cinco rebotes de 0.5~ms seguidos de una pulsación real deben contar \emph{una} alternancia; un pulso aislado de 1~ms no debe contar.
+\item \textbf{R3, umbral:} barrido de ECHO de 850 a 890~$\mu$s y de distancias de 2 a 30~cm.
+\item \textbf{R4, latencia:} 40 cambios libre$\to$ocupado, 40 ocupado$\to$libre y 20 desconexiones en instantes aleatorios.
+\end{itemize}
+
+\subsection{Caso de escalabilidad: 50 cajones}\label{sec:caso50}
+El caso C9 responde a la petición del profesor de demostrar que la lógica no está limitada a los dos sensores del montaje. Se define un estacionamiento de 50 posiciones con vectores de 50 bits de \texttt{valido} y \texttt{ocupado}, y se exige que el asignador: (a) recorra los 50 cajones en orden circular cuando todos están libres; (b) salte cajones ocupados; (c) salte cajones sin lectura válida; (d) atienda los extremos (solo el cajón 50 libre, o solo el cajón 1 libre después del 50); (e) indique ``sin destino'' cuando no hay lugares; y (f) cuente correctamente los libres (de 0 a 50). Este caso es exclusivamente de simulación.
+
+\subsection{Caso conceptual: tres zonas de un hospital}
+Para motivar la extensión a red se considera un hospital con tres zonas: A anuncia 0 lugares, B anuncia 2 lugares vigentes y C tiene un reporte de 4 lugares cuya vigencia (TTL) expiró. Un coordinador con la misma política de validez del nodo excluiría A por saturación y C por caducidad, y recomendaría B. Es la misma regla de la FSM~2 aplicada a zonas: \emph{dato no vigente equivale a desconocido}. Este caso es ilustrativo y no se ejecutó físicamente.
+
+% =====================================================================
+\section{Resultados}\label{sec:res}
+\subsection{Verificación funcional por simulación}
+Los cuatro bancos de prueba se ejecutaron con Icarus Verilog 12.0 sobre el HDL entregado, sin modificaciones. Cada verificación compara las salidas físicas reales (LEDs externos y códigos de los cuatro HEX) contra el valor esperado.
+\begin{table}[H]\centering\small\caption{Resumen de verificación funcional.}\label{tab:verif}
+\begin{tabularx}{\textwidth}{p{4.0cm}Yp{2.2cm}}\toprule Banco de prueba & Qué verifica & Resultado\\\midrule
+\texttt{tb\_asignador\_rr.v} & Tabla de verdad del asignador, rotación por KEY1 y cambio de SW0 & 8/8 aprobadas\\
+\texttt{tb\_estacionamiento.v} & Integración: ocupado/libre, RR, falla de sensor y sin destino & 5/5 aprobadas\\
+\texttt{tb\_casos.v} & C0--C8, recuperación, R1 y R2 & 15/15 aprobadas\\
+\midrule
+\textbf{Total} & & \textbf{28/28}\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\small\caption{Salida observada en simulación para cada caso (extracto de \texttt{casos.log}).}\label{tab:casos_res}
+\begin{tabularx}{\textwidth}{p{2.9cm}p{1.9cm}p{1.9cm}p{2.3cm}p{1.3cm}Y}\toprule Caso & Esperado & Observado & LEDR[9:0] & Rojo/ verde & Resultado\\\midrule
+C0 & \texttt{--0-} & \texttt{--0-} & \texttt{0011000000} & 00/00 & Aprobado\\
+C1 (SW0=0) & \texttt{FF21} & \texttt{FF21} & \texttt{0000001100} & 00/11 & Aprobado\\
+C1 (SW0=1) & \texttt{FF22} & \texttt{FF22} & \texttt{0000001100} & 00/11 & Aprobado\\
+C2 & \texttt{0F12} & \texttt{0F12} & \texttt{0000001101} & 01/10 & Aprobado\\
+C3 & \texttt{F011} & \texttt{F011} & \texttt{0000001110} & 10/01 & Aprobado\\
+C4 & \texttt{000-} & \texttt{000-} & \texttt{0010001111} & 11/00 & Aprobado\\
+C5 & \texttt{-F12} & \texttt{-F12} & \texttt{0001001000} & 00/10 & Aprobado\\
+C6 & \texttt{F-11} & \texttt{F-11} & \texttt{0001000100} & 00/01 & Aprobado\\
+C7 & \texttt{--0-} & \texttt{--0-} & \texttt{0011000000} & 00/00 & Aprobado\\
+C7 (reconexión) & \texttt{FF21} & \texttt{FF21} & \texttt{0000001100} & 00/11 & Aprobado\\
+C8 (1.ª / 2.ª) & \texttt{FF22}/\texttt{FF21} & \texttt{FF22}/\texttt{FF21} & \texttt{0000001100} & 00/11 & Aprobado\\
+R1 espuria & \texttt{FF21} & \texttt{FF21} & \texttt{0000001100} & 00/11 & Aprobado\\
+R2 rebotes / pulso 1 ms & \texttt{FF22}/\texttt{FF22} & \texttt{FF22}/\texttt{FF22} & \texttt{0000001100} & 00/11 & Aprobado\\
+\bottomrule\end{tabularx}\end{table}
+El caso C0 confirma que, tras el reset, el sistema arranca en \texttt{DESCONOCIDO} y no recomienda nada hasta obtener la primera lectura válida.
+
+\subsection{Formas de onda}
+La Figura~\ref{fig:ondas} muestra la secuencia interna de un cambio de ocupación y de una falla. Tras colocar el objeto, la primera lectura cercana activa \texttt{candidato\_valido[0]} (estado \texttt{LIBRE\_PEND}); la segunda confirma \texttt{ocupado[0]} y el destino cambia de 1 a 2. Al desconectar ECHO~2, la siguiente lectura del canal 2 agota el timeout, \texttt{valido[1]} cae y el destino pasa a ``—''.
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{formas_onda.pdf}
+\caption{Formas de onda simuladas (reloj escalado y pausa reducida a 1.5~ms solo para que se aprecien varias adquisiciones). Azul: señales de los sensores; negro: registros de la FSM~2; naranja: buses.}\label{fig:ondas}
+\end{figure}
+
+\subsection{Barrido del umbral}
+\begin{table}[H]\centering\small\caption{Clasificación del cajón 1 en función del ancho de ECHO y de la distancia modelada.}\label{tab:umbral}
+\begin{tabularx}{\textwidth}{CCC|CCC}\toprule ECHO ($\mu$s) & Distancia (cm) & Estado & Distancia (cm) & ECHO ($\mu$s) & Estado\\\midrule
+850 & 14.66 & Ocupado & 2--14 & 116--812 & Ocupado\\
+860 & 14.83 & Ocupado & 16 & 928 & Libre\\
+865 & 14.91 & Ocupado & 18--30 & 1044--1740 & Libre\\
+870 & 15.00 & Ocupado & & & \\
+875 & 15.09 & Libre & & & \\
+880--890 & 15.17--15.34 & Libre & & & \\
+\bottomrule\end{tabularx}\end{table}
+La transición ocurre exactamente entre 870 y 875~$\mu$s, como predice el cálculo (4): el comparador \texttt{ancho\_echo <= UMBRAL\_CICLOS} clasifica 15.0~cm como ocupado. En las 15 distancias de 2 a 30~cm la clasificación coincide con el valor teórico (15/15).
+
+\subsection{Latencia extremo a extremo}\label{sec:lat}
+\begin{figure}[H]\centering
+\includegraphics[width=.92\linewidth]{latencia.pdf}
+\caption{Latencia simulada con los parámetros reales del diseño (TRIG 12~$\mu$s, timeout 30~ms, pausa 65~ms) para 100 eventos en instantes aleatorios. Las líneas discontinuas son los límites del modelo (\ref{eq:lat}).}\label{fig:lat}
+\end{figure}
+\begin{table}[H]\centering\small\caption{Latencia: modelo analítico frente a simulación ($T_{ch}=133.3$~ms).}\label{tab:lat}
+\begin{tabularx}{\textwidth}{p{3.2cm}cCCCCC}\toprule Evento & $n$ & Modelo (ms) & Mín. & Mediana & Media & Máx.\\\midrule
+Libre $\to$ ocupado & 40 & [133, 267]; media 200 & 136.9 & 211.9 & 205.3 & 264.7\\
+Ocupado $\to$ libre & 40 & [133, 267]; media 200 & 137.2 & 221.0 & 207.2 & 264.0\\
+Desconexión $\to$ excluido & 20 & [30, 163]; media 97 & 33.6 & 104.8 & 101.9 & 157.8\\
+Periodo de revisita $T_{ch}$ & 206 & 133.3 / 132.3 / 161.7 & 132.3 & 133.3 & -- & 161.7\\
+\bottomrule\end{tabularx}\end{table}
+Los 100 eventos quedaron dentro de los límites teóricos, y las medias difieren menos de 4\% del valor esperado para un instante uniforme ($1.5\,T_{ch}$). El periodo de revisita toma tres valores, todos explicados por (\ref{eq:tch}): 133.3~ms con ambos cajones libres, 132.3~ms con el cajón 1 ocupado (eco más corto) y 161.7~ms cuando un canal agota el timeout de 30~ms. Una corrida cruzada con el reloj real de 50~MHz (6 eventos) produjo periodos idénticos con diferencias menores a 10~$\mu$s y latencias dentro de los mismos intervalos, lo que valida el uso del reloj escalado.
+
+En términos del usuario, el nodo actualiza la recomendación en menos de 0.27~s tras un cambio, un tiempo muy inferior al que tarda un vehículo en recorrer un pasillo. La latencia está dominada por la pausa de 65~ms recomendada por el fabricante, no por la lógica de la FPGA.
+
+\subsection{Recursos de síntesis}\label{sec:recursos}
+\begin{table}[H]\centering\small\caption{Estimación de recursos con Yosys para MAX 10 (\texttt{synth\_intel -family max10}).}\label{tab:recursos}
+\begin{tabularx}{\textwidth}{p{5.6cm}CCC}\toprule Versión & Registros (\texttt{dffeas}) & Celdas lógicas (LUT4) & Pruebas\\\midrule
+HDL entregado (contadores de 32 bits) & 121 & 228 & 28/28\\
+Contadores ajustados (22/21/19 bits) & 87 ($-28\%$) & 207 ($-9\%$) & 28/28\\
+\bottomrule\end{tabularx}\end{table}
+De los 121 registros, 96 pertenecen a los tres contadores de 32 bits. Con aproximadamente 50\,000 elementos lógicos en el 10M50 \cite{terasic}, el diseño usa del orden de 0.5\% del dispositivo, lo que deja margen amplio para más canales, una UART o un módulo de autenticación. Ajustar los contadores al ancho mínimo calculado en (7) conserva la funcionalidad (mismas 28 pruebas aprobadas) y reduce los registros 28\%. La cifra exacta de elementos lógicos y la frecuencia máxima deben tomarse del reporte del fitter de Quartus, que es la herramienta de referencia.
+
+\subsection{Evidencia física del prototipo}
+La Figura~\ref{fig:fisico} muestra tres condiciones registradas en el montaje. Las dos primeras coinciden exactamente con el comportamiento verificado en simulación, incluidos los LEDR de la tarjeta.
+\begin{figure}[H]\centering
+\begin{subfigure}[t]{.32\linewidth}\centering\includegraphics[width=\linewidth,height=7.5cm,keepaspectratio]{escenario_libre.jpg}\caption{Displays \texttt{F011}: caso C3. LEDR1--3 encendidos (cajón 2 ocupado, ambos válidos).}\end{subfigure}\hfill
+\begin{subfigure}[t]{.32\linewidth}\centering\includegraphics[width=\linewidth,height=7.5cm,keepaspectratio]{escenario_ambos.jpg}\caption{Displays \texttt{000-}: caso C4. LEDR0--3 y LEDR7 encendidos (sin destino).}\end{subfigure}\hfill
+\begin{subfigure}[t]{.32\linewidth}\centering\includegraphics[width=\linewidth,height=7.5cm,keepaspectratio]{escenario_ocupado.jpg}\caption{Displays \texttt{0F02}: corresponde a C2, pero HEX1 muestra 0 en lugar de 1.}\end{subfigure}
+\caption{Evidencia fotográfica del prototipo en tres condiciones de ocupación.}\label{fig:fisico}
+\end{figure}
+
+\begin{table}[H]\centering\small\caption{Contraste entre lo observado en el prototipo y lo verificado en simulación.}\label{tab:fisico}
+\begin{tabularx}{\textwidth}{p{1.6cm}p{2.0cm}p{2.3cm}Y}\toprule Caso & Fotografía & Simulación & Interpretación\\\midrule
+C3 & \texttt{F011} & \texttt{F011} & Coincide en displays y LEDR.\\
+C4 & \texttt{000-} & \texttt{000-} & Coincide en displays y LEDR.\\
+C2 & \texttt{0F02} & \texttt{0F12} & Estado, destino y LED coinciden; HEX1 difiere.\\
+\bottomrule\end{tabularx}\end{table}
+La discrepancia de C2 es informativa: con el HDL entregado, \texttt{destino}=2 implica \texttt{libres[1]}=1 y, por lo tanto, HEX1 $\geq1$, ya que ambos se calculan combinacionalmente de la misma señal. La fotografía no puede provenir de este código; lo más probable es que se haya tomado con un \texttt{.sof} anterior a la versión final de HEX1. Se recomienda volver a programar la tarjeta con la versión entregada y repetir la fotografía del caso C2.
+
+\subsection{Escalabilidad a 50 cajones (simulación)}\label{sec:sim50}
+\subsubsection{Simulación del equipo en Active-HDL}
+A solicitud del profesor, y como prueba adicional al prototipo físico, el equipo construyó en Aldec Active-HDL 12 una versión de 50 posiciones del sistema. El proyecto \texttt{Estacionamiento50} compila cuatro archivos ---\texttt{asignador\_rr\_50.v}, \texttt{display\_7seg.v}, \texttt{estacionamiento\_50\_top.v} y el banco \texttt{tb\_estacionamiento\_50.v}--- y amplía cada señal del diseño de dos cajones: \texttt{valido} y \texttt{ocupado} pasan a vectores de 50 bits, \texttt{libres} a un contador de 6 bits (0--50), \texttt{destino} y \texttt{turno} (el puntero circular) a índices de 1 a 50, y se agrega \texttt{sin\_lectura} para contar sensores inválidos. Como un destino de dos cifras ya no cabe en un dígito, los displays se reasignaron: \textbf{HEX3--HEX2 muestran el número de libres y HEX1--HEX0 el cajón de destino}, ambos en decimal, con ``--'' cuando no hay destino. La entrada \texttt{solicitar} representa la llegada de un conductor.
+\begin{figure}[H]\centering
+\begin{subfigure}[t]{.495\linewidth}\centering\includegraphics[width=\linewidth]{sim50_ondas_a.png}\caption{0--90 ns: rotación, cajones ocupados y sin lectura.}\end{subfigure}\hfill
+\begin{subfigure}[t]{.495\linewidth}\centering\includegraphics[width=\linewidth]{sim50_ondas_b.png}\caption{90--172 ns: extremos, lleno y patrón alterno.}\end{subfigure}\\[4pt]
+\begin{subfigure}[t]{\linewidth}\centering\includegraphics[width=.85\linewidth]{sim50_consola.png}\caption{Consola: 17 pruebas automatizadas aprobadas y archivos compilados.}\end{subfigure}
+\caption{Simulación de 50 cajones en Active-HDL 12 (18/11/2026); valores en hexadecimal.}\label{fig:sim50}
+\end{figure}
+La Tabla~\ref{tab:sim50} interpreta, en orden, los escenarios visibles en la Figura~\ref{fig:sim50}. Los códigos de los displays son activos en bajo (\texttt{40}=``0'', \texttt{79}=``1'', \texttt{24}=``2'', \texttt{30}=``3'', \texttt{19}=``4'', \texttt{12}=``5'', \texttt{02}=``6'', \texttt{78}=``7'', \texttt{00}=``8'', \texttt{10}=``9'', \texttt{3F}=``-'').
+\begin{table}[H]\centering\footnotesize\caption{Escenarios del banco \texttt{tb\_estacionamiento\_50.v} (17 verificaciones).}\label{tab:sim50}
+\begin{tabularx}{\textwidth}{p{4.1cm}p{1.0cm}p{0.9cm}p{1.2cm}p{1.3cm}Y}\toprule Escenario & Pruebas & Libres & Destino & HEX3--0 & Qué demuestra\\\midrule
+Arranque, 50 libres; dos solicitudes & 1--3 & 50 & 1, 2, 3 & \texttt{5001} & Rotación circular desde el cajón 1\\
+Se ocupan los cajones 3, 4 y 5 (\texttt{ocupado}=\texttt{1C}) & 4--5 & 47 & 6, 7 & \texttt{4706} & Salta cajones ocupados\\
+El cajón 7 pierde lectura (\texttt{valido}=\ldots\texttt{BF}) & 6--7 & 46 & 8, 9 & \texttt{4608} & Salta cajones sin lectura; la falla no cuenta como libre\\
+Solo el cajón 50 libre & 8--9 & 1 & 50 & \texttt{0150} & Extremo del vector; el turno da la vuelta de 50 a 1\\
+El cajón 50 pierde lectura & 10--11 & 0 & -- & \texttt{00--} & Sin destino seguro; el turno no avanza sin asignación\\
+Se libera el cajón 1 & 12--13 & 1 & 1 & \texttt{0101} & Vuelta circular al inicio\\
+Los 50 sensores fallan & 14 & 0 & -- & \texttt{00--} & \texttt{sin\_lectura}=50; nunca se anuncia un lugar\\
+Todos ocupados con lectura válida & 15 & 0 & -- & \texttt{00--} & Estacionamiento lleno\\
+Cajones impares ocupados (\texttt{1555\ldots}) & 16--17 & 25 & 2, 4 & \texttt{2502} & Patrón alterno; recuento correcto\\
+\bottomrule\end{tabularx}\end{table}
+La consola reporta que las \textbf{17 pruebas automatizadas pasaron} y que la simulación terminó a los 172~ns. Los resultados confirman que la política del nodo de dos cajones ---recomendar solo cajones válidos y libres, en orden circular--- se conserva al pasar a 50 posiciones.
+
+\textbf{Reproducción independiente.} Los cuatro archivos fuente del proyecto de Active-HDL están en la carpeta \texttt{activehdl\_50/} del repositorio. Para comprobar que la prueba no depende de la herramienta, se compilaron sin cambios con Icarus Verilog 12.0: el banco imprimió las mismas 17 líneas \texttt{OK}, el mensaje \texttt{EXITO: 17 pruebas automatizadas pasaron} y terminó también a los 172~ns, exactamente como en la Figura~\ref{fig:sim50}. El módulo \texttt{asignador\_rr\_50.v} implementa la búsqueda circular con un recorrido combinacional de los 50 cajones a partir de \texttt{turno}, cuenta por separado los libres y los sensores sin lectura, y solo marca como disponible un cajón con \texttt{valido}~$\wedge$~$\overline{\texttt{ocupado}}$, la misma regla del diseño de dos cajones.
+
+\subsubsection{Generalización paramétrica reproducible}
+Para que la escalabilidad pueda reproducirse con herramientas libres, se añadió al repositorio el módulo \texttt{asignador\_rr\_n.v}, parametrizado por $N$. Su búsqueda circular duplica el vector de libres, lo rota según el puntero y codifica el primer bit activo:
+\begin{lstlisting}[style=verilog,caption={Búsqueda circular del primer cajón libre para $N$ cajones (fragmento simplificado de \texttt{asignador\_rr\_n.v}).}]
+doble  = {libres, libres} >> puntero;   // rotacion circular
+rotado = doble[N-1:0];
+for (i = N-1; i >= 0; i = i - 1)        // codificador de prioridad
+    if (rotado[i]) begin hay = 1'b1; k = i; end
+destino = hay ? ((puntero + k) % N) + 1 : 0;   // 1..N, o 0 = sin destino
+\end{lstlisting}
+El banco \texttt{tb\_asignador\_rr\_n.v} compara el diseño, con $N=50$, contra un modelo de referencia escrito de forma independiente. Ejecutó \textbf{10\,157 comprobaciones sin fallas}: 100 solicitudes con todos los cajones libres (cada uno de los 50 cajones recibió exactamente dos concesiones, lo que demuestra la equidad del Round Robin); el caso lleno; un único libre en cada una de las 50 posiciones; el escenario de la Tabla~\ref{tab:sim50} (47 y luego 46 libres, destinos 6 y 8); el patrón alterno de 25 libres; y 10\,000 vectores aleatorios con solicitudes aleatorias.
+
+\subsubsection{Costo en hardware y límites del escalamiento}
+\begin{figure}[H]\centering
+\includegraphics[width=.72\linewidth]{escala_recursos.pdf}
+\caption{Celdas lógicas del asignador paramétrico en función del número de cajones (Yosys, MAX 10).}\label{fig:escala}
+\end{figure}
+\begin{table}[H]\centering\small\caption{Recursos y profundidad lógica del asignador en función de $N$.}\label{tab:escala}
+\begin{tabularx}{\textwidth}{CCCCC}\toprule $N$ & Registros & Celdas lógicas & \% del 10M50 & Celdas en el camino más largo\\\midrule
+2 & 3 & 10 & 0.02 & 8\\
+8 & 5 & 75 & 0.15 & 27\\
+16 & 6 & 166 & 0.33 & 44\\
+32 & 7 & 355 & 0.71 & 56\\
+\textbf{50} & \textbf{7} & \textbf{560} & \textbf{1.1} & \textbf{87}\\
+64 & 8 & 765 & 1.5 & 67\\
+128 & 9 & 1\,664 & 3.3 & 120\\
+\bottomrule\end{tabularx}\end{table}
+El costo crece de forma casi lineal, unas 11 celdas por cajón, y solo $\lceil\log_2 N\rceil+1$ registros: 50 cajones ocupan alrededor del 1\% de la FPGA. La profundidad lógica también crece; con $N=50$ el camino combinacional más largo atraviesa 87 celdas (más que con $N=64$, porque el módulo 50 no es potencia de dos). Esa ruta podría no cerrar a 50~MHz en un solo ciclo, lo que debe confirmarse con el analizador de tiempos de Quartus. No es una limitación funcional: las solicitudes llegan a ritmo humano, de modo que registrar el resultado o buscar un cajón por ciclo (50 ciclos = 1~$\mu$s) basta y sobra.
+
+El escalamiento \textbf{físico} tiene otros límites. Con un solo temporizador compartido, el periodo de revisita crece como $T_{ch}\approx N\times65$~ms: 3.3~s para 50 sensores, con latencias de hasta $2T_{ch}\approx6.5$~s. La FPGA permite resolverlo con un contador por canal y disparos por grupos separados físicamente: con $G$ grupos simultáneos, $T_{ch}\approx(N/G)\times65$~ms, y con 25 grupos de dos se recuperan los 133~ms actuales. El número de terminales de E/S de la tarjeta también limita la cantidad de sensores por nodo; por eso la propuesta ABET fija hasta 32 cajones por nodo \cite{abet2026}, y la escala de un estacionamiento completo se alcanza con la red de nodos de la Sección~\ref{sec:red}.
+
+% =====================================================================
+\section{Análisis comparativo}\label{sec:comp}
+\subsection{Análisis cualitativo}
+Frente a una solución con microcontrolador \cite{kian2012}, SmartPark no gana en precisión de distancia ---ambas están limitadas por el sensor--- sino en \textbf{determinismo}: cada canal tiene su contador y su temporización no depende de interrupciones ni del resto del programa. Frente a la visión por computadora \cite{pklot2015}, requiere un sensor por cajón, pero no captura imágenes ni necesita cómputo pesado. Frente a los sistemas FPGA de la literatura \cite{kaur2013,vinod2025}, la diferencia principal es el estado de validez y la redirección que excluye sensores fallidos.
+
+\subsection{Análisis cuantitativo}
+\begin{table}[H]\centering\small\caption{Comparación cuantitativa de la medición de tiempo y la respuesta.}\label{tab:cuantit}
+\begin{tabularx}{\textwidth}{p{4.6cm}CC}\toprule Métrica & MCU de 16 MHz con \texttt{micros()} & SmartPark (FPGA, 50 MHz)\\\midrule
+Resolución de tiempo & 4~$\mu$s \cite{arduinomicros} & 20~ns\\
+Resolución equivalente en distancia & 0.069~cm & 0.00034~cm\\
+Relación con la resolución del sensor (0.3~cm) & 4.3 veces más fina & 870 veces más fina\\
+Canales medidos sin compartir CPU & 1 (secuencial) & Independientes en hardware\\
+Latencia de cambio (simulada) & Depende del programa & 137--265~ms (acotada)\\
+Detección de sensor sin eco & Depende del programa & 34--158~ms (acotada)\\
+Uso de recursos & -- & 121 FF / 228 LUT ($\approx$0.5\%)\\
+\bottomrule\end{tabularx}\end{table}
+La tabla muestra una conclusión matizada: las dos plataformas tienen resolución suficiente para el HC-SR04, así que la FPGA no mejora la exactitud de la distancia. Su ventaja medible es que la latencia queda \emph{acotada analíticamente} y verificada, que la lógica escala en paralelo y que el costo en recursos es mínimo.
+
+\subsection{Matriz de decisión ponderada}
+La propuesta ABET comparó cinco enfoques con una matriz ponderada, $S_j=\sum_i w_i s_{ij}$, con calificaciones de 1 (peor) a 5 (mejor) y pesos que priorizan el costo (0.20), la exactitud, la prevención de conflictos y la facilidad de implementación (0.15 cada uno) \cite{abet2026}. La Tabla~\ref{tab:matriz} reproduce el resultado.
+\begin{table}[H]\centering\small\caption{Matriz de decisión de la propuesta ABET (1 = peor, 5 = mejor).}\label{tab:matriz}
+\begin{tabularx}{\textwidth}{p{4.0cm}cCCCCC}\toprule Criterio & $w_i$ & Cámara & Inalámbrico & Ultrasónico comercial & Servidor & SmartPark\\\midrule
+Costo por cajón & 0.20 & 5 & 1 & 2 & 3 & 4\\
+Exactitud & 0.15 & 3 & 5 & 4 & 4 & 4\\
+Prevención de conflictos & 0.15 & 1 & 1 & 1 & 5 & 5\\
+Cobertura y redirección & 0.10 & 3 & 4 & 3 & 5 & 5\\
+Privacidad & 0.10 & 1 & 5 & 5 & 2 & 4\\
+Latencia & 0.10 & 2 & 3 & 4 & 3 & 5\\
+Energía & 0.05 & 4 & 5 & 3 & 3 & 3\\
+Implementación & 0.15 & 2 & 3 & 3 & 2 & 3\\\midrule
+\textbf{Puntaje $S_j$} & 1.00 & 2.70 & 3.00 & 2.95 & 3.40 & \textbf{4.15}\\
+\bottomrule\end{tabularx}\end{table}
+Con lo construido, conviene leer la tabla con espíritu crítico. La exactitud de SmartPark (4) y la prevención de conflictos (5) eran \emph{objetivos} de diseño: la exactitud física no se ha medido y las reservas no se implementaron. Si se retiran los dos criterios para los que SmartPark fue diseñado (prevención de conflictos y redirección) y se reescalan los pesos restantes, la propuesta sigue en primer lugar (3.87 frente a 3.33 de la guía ultrasónica comercial) \cite{abet2026}. La latencia, en cambio, ahora tiene respaldo: el nodo actualiza su recomendación en menos de 0.27~s (Sección~\ref{sec:lat}).
+
+\subsection{Teoría, simulación y prototipo}
+\begin{table}[H]\centering\footnotesize\caption{Triangulación entre diseño teórico, simulación y prototipo físico.}\label{tab:triang}
+\begin{tabularx}{\textwidth}{p{2.5cm}p{3.4cm}p{3.6cm}Y}\toprule
+Aspecto & Diseño teórico & Simulación & Prototipo físico\\\midrule
+Umbral & 15 cm = 870 $\mu$s = 43\,500 ciclos & Conmuta entre 870 y 875 $\mu$s; 15/15 distancias correctas & Cambia de estado al acercar la mano; distancia exacta \pendiente\\
+Redirección & Tabla~\ref{tab:rr} & 28/28 verificaciones & C3 y C4 coinciden con la simulación\\
+Conteo HEX1 & $\sum$ libres confirmados & Correcto en todos los casos & Coincide en C3 y C4; discrepancia en foto de C2\\
+Falla de sensor & Excluir tras timeout & C5--C7 aprobados; 34--158 ms & Desconexión controlada \pendiente\\
+Latencia & $[T_{ch},2T_{ch}]$ & 137--265 ms (100 eventos) & Medición con video o analizador \pendiente\\
+Nivel de ECHO & 3.33 V nominal & No aplica & Medición con multímetro \pendiente\\
+Escalabilidad & Búsqueda circular sobre $N$ bits & 50 cajones: 17/17 (Active-HDL e Icarus) y 10\,157/10\,157 (paramétrico) & Solo 2 sensores montados\\
+\bottomrule\end{tabularx}
+\end{table}
+
+\subsection{Limitaciones e interpretación crítica}
+\begin{itemize}
+\item \textbf{Falta de mediciones instrumentales.} Las latencias, el umbral y los casos de falla están validados en simulación; en el prototipo solo se cuenta con evidencia fotográfica de C3, C4 y C2. La tasa de aciertos y de falsos libres en campo no se ha medido.
+\item \textbf{Modelo del sensor.} El banco supone un eco ideal. Superficies inclinadas o absorbentes pueden no devolver eco, y la lógica las trata como falla (fallo seguro), no como ``libre''.
+\item \textbf{Reconexión sin filtro.} Al recuperar la lectura, la primera medición válida fija el estado sin confirmación. Una lectura errónea en ese instante podría mostrar un estado incorrecto durante un periodo; aplicar también el filtro de dos muestras a la salida de \texttt{DESCONOCIDO} es una mejora directa.
+\item \textbf{Escala de laboratorio.} Los objetos de prueba son manos u objetos pequeños a menos de 30~cm; un vehículo real requiere otra altura de montaje, otro umbral y protección ambiental.
+\item \textbf{La recomendación no es una reserva.} Dos conductores pueden recibir el mismo destino.
+\item \textbf{Escalabilidad lógica, no física.} La versión de 50 cajones demuestra la lógica de asignación en simulación; no prueba el cableado, la alimentación ni la interferencia acústica de 50 sensores reales, que exigen disparos por grupos y una red de nodos (Sección~\ref{sec:sim50}).
+\end{itemize}
+
+\subsection{Hallazgos de integración}
+La puesta a punto mostró que un HDL correcto no garantiza un sistema funcional: (i) un error en la ubicación del GPIO del LED rojo impidió inicialmente el ajuste del diseño; (ii) asignar \texttt{3.3-V LVTTL} a los displays internos produjo el error 169026 del fitter porque comparten banco de VCCIO de 2.5~V con LEDR; y (iii) la polaridad invertida de algunos LEDs los hacía parecer inactivos. Las tres fallas se resolvieron en el \texttt{.qsf} y en el cableado, sin modificar el algoritmo.
+
+% =====================================================================
+\section{Impacto social, seguridad y sostenibilidad}\label{sec:impacto}
+\textbf{Beneficiarios.} Estudiantes y personal que llegan en automóvil, personas con discapacidad (que requieren cajones accesibles disponibles), peatones dentro de los estacionamientos, la administración y seguridad del campus, visitantes y vecinos de los accesos \cite{abet2026}. El beneficio esperado es informar al conductor \emph{antes} de recorrer zonas saturadas, sin teléfono ni Internet, lo que reduce recorridos, retrasos a clase y caminatas largas en una ciudad donde la mayoría de los adultos se siente insegura \cite{inegi2026}. En hospitales, el mismo nodo acortaría el acceso de pacientes y acompañantes.
+
+\textbf{Ética y seguridad.} El Código de Ética del IEEE pide anteponer la seguridad y el bienestar del público, proteger la privacidad y declarar con honestidad las limitaciones \cite{ieeeethics}. SmartPark lo atiende así: (i) el nodo maneja un bit por cajón, sin imágenes, placas ni identidad, en línea también con el Código de la ACM \cite{acm2018}; (ii) el estado \emph{desconocido} evita anunciar lugares inexistentes; (iii) las señales en la entrada no exigen usar el teléfono mientras se conduce; y (iv) este reporte separa lo construido, lo simulado y lo pendiente. En seguridad eléctrica son esenciales la tierra común, la limitación de corriente y el acondicionamiento de ECHO.
+
+\textbf{Sostenibilidad.} Menos recorridos implican menos combustible y emisiones; con los supuestos del ABET, reducir a la mitad el tiempo de búsqueda en la UDLAP ahorraría del orden de 43~t de CO$_2$ al año \cite{abet2026,epa}, frente a un consumo propio de la red estimado en 0.8~MWh anuales \cite{abet2026}. Los nodos se alimentan de la red eléctrica (sin baterías desechables), son modulares y reparables, y reutilizan tarjetas educativas. El proyecto contribuye al ODS 11, ciudades y comunidades sostenibles \cite{onu2015}. Todas estas cifras son estimaciones que un piloto debe medir.
+
+% =====================================================================
+\section{Extensión propuesta: red local de nodos}\label{sec:red}
+\subsection{Arquitectura}
+El nodo construido es la unidad básica de una red en la que cada zona publica su estado a un coordinador local (Figura~\ref{fig:red}). Los enlaces y nodos adicionales son diseño, no implementación.
+\begin{figure}[H]\centering
+\ajustar{\DiagRed}
+\caption{Red local propuesta. El nodo A (verde) es el prototipo construido; las líneas discontinuas representan enlaces y nodos futuros.}\label{fig:red}
+\end{figure}
+
+\subsection{Retos de comunicación y coordinación}
+Una red introduce cinco retos: \textbf{consistencia} (nodos con datos de distintos instantes), \textbf{frescura} (una zona deja de reportar), \textbf{disponibilidad} (un enlace caído no debe crear lugares ficticios), \textbf{arbitraje} (solicitudes concurrentes por el mismo lugar) y \textbf{seguridad} (tramas falsificadas o repetidas). La FSM~4 (Figura~\ref{fig:fsm4}) extiende a la red la misma política del nodo: un reporte vencido convierte la zona en desconocida.
+\begin{figure}[H]\centering
+\ajustar{\DiagFSMenlace}
+\caption{\textbf{FSM 4} (diseño futuro, no implementada): supervisión del enlace con cada nodo remoto.}\label{fig:fsm4}
+\end{figure}
+
+\begin{table}[H]\centering\small\caption{Trama propuesta entre nodos.}
+\begin{tabularx}{\textwidth}{p{3.2cm}p{2.2cm}Y}\toprule Campo & Longitud & Objetivo\\\midrule
+SOF y versión & 2 B & Inicio de trama y compatibilidad\\
+ID de nodo & 1 B & Identidad de la zona\\
+Secuencia (SEQ) & 2 B & Descartar duplicados y tramas atrasadas\\
+Ocupación y validez & 2 $\times$ 1--4 B & Mapas de bits por cajón\\
+TTL & 2 B & Vigencia del reporte\\
+CRC-8 & 1 B & Errores accidentales (no autentica)\\
+MAC (AES-CMAC) & 8--16 B & Autenticidad e integridad\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\footnotesize\caption{Amenazas de la futura red y contramedidas propuestas.}
+\begin{tabularx}{\textwidth}{p{3.1cm}p{4.3cm}Y}\toprule Amenaza & Consecuencia & Contramedida\\\midrule
+Nodo falsificado & Anunciar lugares inexistentes & Clave por nodo y MAC\\
+Trama repetida & Un estado viejo sustituye al vigente & SEQ y ventana anti-repetición\\
+Trama modificada & Cambiar conteos o destinos & AES-CMAC \cite{nistcmac} o AES-GCM \cite{nistgcm}\\
+Enlace interferido & Pérdida de reportes & TTL, FSM 4 y estado desconocido\\
+Solicitudes concurrentes & Dos conductores al mismo lugar & Árbitro de reserva atómica\\
+Manipulación del sensor & Eco falso & Protección física y redundancia\\
+\bottomrule\end{tabularx}\end{table}
+El CRC detecta errores accidentales pero no autentica; un MAC sí, a cambio de lógica, gestión de claves y retardo que deberán medirse. Ningún mecanismo elimina la interferencia física del canal.
+
+% =====================================================================
+\section{Propiedad industrial: cómo se patentaría SmartPark}\label{sec:patente}
+\subsection{Qué se puede proteger y con qué figura}
+En México, las patentes se rigen por la Ley Federal de Protección a la Propiedad Industrial (LFPPI), vigente desde el 5 de noviembre de 2020, y las otorga el Instituto Mexicano de la Propiedad Industrial (IMPI) \cite{lfppi,wipomx}. Una invención es patentable si es \textbf{nueva}, resulta de una \textbf{actividad inventiva} ---es decir, no se deduce de forma obvia del estado de la técnica para un técnico en la materia--- y es susceptible de \textbf{aplicación industrial} \cite{wipomx,wipoMXscp}. La patente da un derecho exclusivo por 20 años improrrogables desde la presentación de la solicitud \cite{wipomx}.
+
+El artículo 47 de la LFPPI establece que los programas de computación no se consideran invenciones \cite{inmegen2025}. Por ello, lo que se reivindicaría no es el código Verilog, sino el \emph{sistema} (sensores, unidad de lógica reconfigurable, filtro de validez, selector circular e indicadores) y el \emph{método} de selección. El software puede formar parte de una patente cuando se reivindica como parte integral de un método o proceso, en cuyo caso se protege el método y no el código \cite{aguilar2023}. El código fuente, por su parte, queda protegido por derecho de autor como programa de cómputo desde su creación, y puede registrarse ante el INDAUTOR para reforzar esa protección \cite{aguilar2023}. Así, SmartPark admite una protección en dos capas: patente (o modelo de utilidad) para el sistema y el método, y registro de derecho de autor para el HDL.
+
+Si la actividad inventiva resultara insuficiente para una patente, el registro de modelo de utilidad, con vigencia de 15 años \cite{uacj}, es una alternativa realista para proteger el nodo físico como aparato con una mejora en su función.
+
+\subsection{Anterioridades y diferenciación}
+La búsqueda preliminar (Tabla~\ref{tab:patentes}) muestra que la detección por cajón, la guía por indicadores y las redes de nodos ya están divulgadas. Una solicitud solo tendría posibilidades si reivindica la \emph{combinación} técnica concreta que distingue a SmartPark y que no aparece en los documentos revisados:
+\begin{enumerate}
+\item un indicador de \textbf{validez} por cajón, independiente del de ocupación, que excluye del conteo y de la recomendación a todo cajón sin eco válido;
+\item una \textbf{asimetría temporal} deliberada: el cambio de ocupación exige dos lecturas concordantes, mientras que la pérdida de eco invalida el cajón en la primera lectura fallida;
+\item un \textbf{selector circular} que solo considera destinos confirmados y emite una indicación inequívoca de ``sin destino'';
+\item su ejecución en \textbf{lógica reconfigurable} con latencia acotada (Sección~\ref{sec:lat}) y su extensión a zonas con caducidad de reportes.
+\end{enumerate}
+
+\subsection{Ruta de trámite ante el IMPI}
+\begin{table}[H]\centering\small\caption{Pasos para proteger SmartPark en México.}\label{tab:tramite}
+\begin{tabularx}{\textwidth}{p{0.8cm}p{3.8cm}Y}\toprule Paso & Actividad & Detalle y plazo\\\midrule
+1 & Búsqueda de anterioridades & Google Patents, Espacenet y la base del IMPI con términos como \emph{parking guidance}, \emph{occupancy validity} y \emph{FPGA}; ampliar la Tabla~\ref{tab:patentes}.\\
+2 & Control de la divulgación & El proyecto ya se presentó en clase. La LFPPI otorga un \textbf{plazo de gracia de 12 meses}: la divulgación hecha por el inventor no forma parte del estado de la técnica si la solicitud se presenta dentro de ese plazo \cite{wipoMXscp}.\\
+3 & Solicitud provisional (opcional) & Asegura una fecha de presentación; luego hay 12 meses improrrogables para presentar la solicitud completa \cite{lexlatin}.\\
+4 & Redacción de la solicitud & Descripción, reivindicaciones, resumen y dibujos (Figuras~\ref{fig:pat1}--\ref{fig:pat3}), en español.\\
+5 & Examen de forma y publicación & La solicitud se publica después de aprobar el examen de forma y de vencer 18 meses desde la presentación, o antes si se pide publicación anticipada \cite{lfppi107}.\\
+6 & Examen de fondo & El IMPI evalúa novedad, actividad inventiva y aplicación industrial, y puede recibir información de terceros tras la publicación \cite{wipoMXscp2}.\\
+7 & Protección internacional & Dentro de 12 meses desde la primera solicitud se puede reclamar prioridad (Convenio de París) o presentar una solicitud internacional PCT \cite{wipomx}.\\
+\bottomrule\end{tabularx}\end{table}
+Como el proyecto se realizó en la UDLAP, antes de presentar la solicitud conviene acordar con la universidad la titularidad y los inventores: la ley presume como inventores a las personas físicas señaladas en la solicitud \cite{justia}.
+
+\subsection{Memoria de invención: título, dibujos y reivindicaciones}
+\textbf{Título propuesto:} \emph{Sistema local modular de orientación de estacionamiento con selección circular consciente de fallas y coordinación extensible entre zonas.}\\
+\textbf{Campo técnico:} sistemas embebidos reconfigurables, detección de disponibilidad y guía local de usuarios.\\
+\textbf{Problema técnico:} la información de ocupación sin control de validez o de vigencia puede recomendar lugares saturados o inexistentes.\\
+\textbf{Solución:} un nodo genera indicadores separados de ocupación y validez; un selector circular excluye destinos sin lectura confiable; una extensión entre zonas añade identidad, secuencia y caducidad.
+
+\begin{figure}[H]\centering
+\ajustar{\DiagFIGuno}
+\caption{\textbf{FIG. 1:} realización construida. 101--102 sensores; 110 temporización y clasificación; 120 filtro de validez; 130 selector circular; 140 displays; 150 LEDs.}\label{fig:pat1}
+\end{figure}
+\begin{figure}[H]\centering
+\ajustar{\DiagFIGdos}
+\caption{\textbf{FIG. 2:} extensión a red (no implementada). 201--202 nodos de zona; 210 enlace con ID, SEQ e integridad; 220 coordinador con vigencia; 230 señalización.}\label{fig:pat2}
+\end{figure}
+\begin{figure}[H]\centering
+\ajustar{\DiagFIGtres}
+\caption{\textbf{FIG. 3:} procedimiento de selección y publicación implementado en el nodo.}\label{fig:pat3}
+\end{figure}
+
+\textbf{Reivindicaciones preliminares.}
+\begin{enumerate}
+\item Sistema de orientación de estacionamiento que comprende una pluralidad de sensores de presencia y al menos una unidad de lógica reconfigurable que genera, para cada cajón, un indicador de ocupación y un indicador de validez independientes, y un selector circular que descarta los cajones cuyo indicador de validez es falso.
+\item Sistema según la reivindicación 1, en el que el cambio del indicador de ocupación requiere dos lecturas concordantes, mientras que la ausencia de eco dentro de un tiempo límite invalida el cajón en la primera lectura fallida.
+\item Sistema según la reivindicación 1, en el que el selector, ante la ausencia de cajones válidos y libres, emite una indicación inequívoca de falta de destino.
+\item Método de selección de destino que comprende: adquirir ocupación y validez; excluir cajones ocupados o inválidos; seleccionar el primer cajón confirmado a partir de un puntero circular; y avanzar el puntero tras cada concesión.
+\item Sistema según la reivindicación 1, en el que nodos de distintas zonas envían estados con identidad, secuencia y tiempo de vigencia, y un coordinador trata como desconocida toda zona cuyo reporte haya vencido.
+\end{enumerate}
+Estas reivindicaciones son un borrador académico. Su redacción final, el análisis de novedad frente a las anterioridades y la decisión entre patente y modelo de utilidad requieren asesoría especializada en propiedad industrial \cite{wipo}.
+
+% =====================================================================
+\section{Punto extra: layout del circuito con OpenLane y SKY130}\label{sec:openlane}
+\subsection{Qué pide la rúbrica y qué es un layout}
+La rúbrica otorga hasta 0.2 puntos extra sobre la calificación final del curso por presentar el diseño de \emph{layout} del circuito realizado con el flujo OpenLane y la tecnología SKY130, mostrando evidencia del flujo y del resultado.
+
+Durante el curso, el Verilog de SmartPark se cargó en una FPGA: un chip ya fabricado cuyas celdas lógicas se \emph{reconfiguran}. Un \textbf{layout} es otra cosa: es el dibujo físico de un chip propio, con transistores, compuertas y pistas de metal colocados capa por capa, tal como se enviaría a una fundidora. El archivo que describe ese dibujo se llama GDSII.
+\begin{itemize}
+\item \textbf{OpenLane} es un flujo de código abierto que convierte un diseño Verilog en un layout GDSII de forma automática, encadenando herramientas como Yosys, OpenROAD, Magic, KLayout y Netgen.
+\item \textbf{SKY130} es el kit de diseño (PDK) abierto del proceso de 130~nm de SkyWater. Define las reglas de fabricación y la biblioteca de celdas estándar (\texttt{sky130\_fd\_sc\_hd}) con la que se construye el circuito.
+\end{itemize}
+El objetivo del punto extra fue demostrar que el \emph{mismo} HDL que funciona en la DE10-Lite puede convertirse en un circuito integrado que cumple las reglas de una tecnología real.
+
+\subsection{Qué se hizo, paso a paso}
+\begin{enumerate}
+\item \textbf{Elección del diseño.} Se usó el sistema completo, no solo un bloque: \texttt{estacionamiento\_top.v} (FSM de adquisición y clasificación, validez, conteo y decodificadores) junto con \texttt{asignador\_rr.v} (antirrebote y Round Robin), exactamente como se programaron en la FPGA, sin modificar una sola línea.
+\item \textbf{Entorno.} Se trabajó en Google Colab, con el cuaderno oficial de OpenLane~2, que instala el gestor de paquetes Nix y después OpenLane.
+\item \textbf{Problema de instalación y solución.} La celda de instalación del cuaderno falló al instalar las dependencias de Python con PIP, porque Colab ya usa Python 3.13 y esas versiones no son compatibles. Como Nix sí se había instalado correctamente, OpenLane se ejecutó directamente desde su repositorio con Nix, que trae todas las herramientas en versiones compatibles y descarga automáticamente el PDK SKY130.
+\item \textbf{Configuración.} Se escribió un archivo \texttt{config.json} con el nombre del módulo principal, el archivo Verilog, el reloj y los parámetros de área y alimentación (Listado~\ref{lst:olcfg}).
+\item \textbf{Ejecución.} El flujo se lanzó como proceso independiente para que no lo detuvieran las interrupciones del cuaderno, y completó sus 74 pasos en unos dos minutos.
+\item \textbf{Visualización y empaquetado.} Con la biblioteca de Python de KLayout y el archivo de colores de capas del PDK se generaron las imágenes del layout; después se reunieron el GDSII, la netlist final, las métricas y los 113 reportes en un archivo ZIP que se descargó e incorporó al repositorio.
+\end{enumerate}
+
+\subsection{Configuración y ejecución}
+\begin{lstlisting}[style=verilog,language={},caption={Configuración del flujo (\texttt{config.json}) y comando de ejecución.},label={lst:olcfg}]
+{
+ "DESIGN_NAME": "estacionamiento_top",
+ "VERILOG_FILES": "dir::smartpark.v",
+ "CLOCK_PORT": "CLOCK_50",
+ "CLOCK_PERIOD": 20,
+ "FP_CORE_UTIL": 40,
+ "FP_PDN_VPITCH": 25, "FP_PDN_HPITCH": 25,
+ "FP_PDN_VOFFSET": 5, "FP_PDN_HOFFSET": 5,
+ "PRIMARY_GDSII_STREAMOUT_TOOL": "klayout"
+}
+
+$ nix run --accept-flake-config github:efabless/openlane2/version-2.1 -- config.json
+\end{lstlisting}
+Los parámetros se eligieron así: \texttt{CLOCK\_PERIOD} de 20~ns reproduce los 50~MHz de la DE10-Lite, de modo que los tiempos del chip sean comparables con los de la FPGA; una utilización del núcleo de 40\,\% deja espacio para el ruteo; y como el diseño es pequeño, el paso de la malla de alimentación se redujo a 25~$\mu$m para que las franjas de VPWR y VGND alcancen a todas las filas de celdas.
+
+\subsection{Etapas del flujo}
+\begin{figure}[H]\centering
+\ajustar{\DiagOpenLane}
+\caption{Flujo RTL-a-GDSII ejecutado. Azul: implementación; verde: verificación; dorado: entrada y salida.}\label{fig:olflujo}
+\end{figure}
+\begin{table}[H]\centering\small\caption{Etapas del flujo OpenLane ejecutado (74 pasos).}\label{tab:olpasos}
+\begin{tabularx}{\textwidth}{p{3.6cm}p{3.6cm}Y}\toprule Etapa & Herramienta & Qué hace\\\midrule
+Lint & Verilator & Revisa el Verilog: sin errores ni advertencias\\
+Síntesis & Yosys & Traduce el HDL a celdas SKY130 (551 celdas, 121 flip-flops)\\
+\emph{Floorplan} y alimentación & OpenROAD & Define el área del chip, filas de celdas y malla VPWR/VGND\\
+Colocación & OpenROAD & Coloca y legaliza las celdas; repara cargas y pendientes\\
+Árbol de reloj (CTS) & OpenROAD & Distribuye \texttt{CLOCK\_50} con sesgo mínimo\\
+Ruteo global y detallado & OpenROAD (TritonRoute) & Traza las conexiones de metal; 342 $\to$ 0 violaciones en 4 iteraciones\\
+Relleno, RCX y STA & OpenROAD & Inserta celdas de relleno, extrae parásitos y analiza tiempos en 9 esquinas\\
+Generación de GDSII & Magic y KLayout & Escribe el archivo de fabricación y compara ambos (XOR)\\
+DRC & Magic y KLayout & Reglas de diseño de la fundidora\\
+LVS & Netgen & Compara el layout extraído contra la netlist\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Resultado del layout}
+\begin{figure}[H]\centering
+\begin{subfigure}[t]{.56\linewidth}\centering\includegraphics[width=\linewidth]{ol_layout.jpg}\caption{Chip completo: $140.92\times151.64~\mu$m. Los 52 pines de E/S están en los bordes.}\end{subfigure}\hfill
+\begin{subfigure}[t]{.41\linewidth}\centering\includegraphics[width=\linewidth]{ol_layout_zoom.jpg}\caption{Acercamiento al centro: filas de celdas estándar, rieles de alimentación y pistas de metal.}\end{subfigure}
+\caption{Layout final (GDSII) de SmartPark en SKY130, visualizado con KLayout y los colores de capa del PDK.}\label{fig:ollayout}
+\end{figure}
+En la Figura~\ref{fig:ollayout} las franjas horizontales son las filas de celdas estándar, alimentadas por rieles de VPWR y VGND; las franjas verticales anchas son la malla de alimentación; y las líneas finas de colores son las pistas de metal que conectan las celdas. Los pines del circuito (\texttt{CLOCK\_50}, \texttt{ECHO}, \texttt{TRIG}, LEDs, displays, etc.) aparecen como pequeños rectángulos en los bordes.
+
+\begin{table}[H]\centering\small\caption{Métricas del layout final (OpenLane 2, SKY130, reloj de 20~ns).}\label{tab:olmetricas}
+\begin{tabularx}{\textwidth}{p{6.2cm}Y}\toprule Métrica & Resultado\\\midrule
+Celdas después de síntesis / flip-flops & 551 / \textbf{121} (118 \texttt{dfrtp} + 3 \texttt{dfstp})\\
+Instancias finales (incluye 61 búferes de \emph{hold}) & 936\\
+Área del chip / área del núcleo & $140.92\times151.64~\mu$m = 21\,369~$\mu$m$^2$ (0.021~mm$^2$) / 16\,584~$\mu$m$^2$\\
+Utilización del núcleo & 47.1\%\\
+Longitud total de cableado & 14\,321~$\mu$m\\
+Holgura de \emph{setup} en el peor caso (ss, 100~$^\circ$C, 1.60~V) & +11.54~ns $\Rightarrow$ $f_{\max}\approx1/(20-11.54)\approx118$~MHz\\
+Holgura de \emph{hold} en el peor caso & +0.11~ns\\
+Violaciones de \emph{setup} / \emph{hold} (9 esquinas) & 0 / 0\\
+DRC Magic / DRC KLayout & \textbf{0 / 0}\\
+LVS (Netgen) & \textbf{0 errores; ``Circuits match uniquely''}\\
+Violaciones de antena / diferencias XOR & 0 / 0\\
+Caída IR máxima & 52.7~$\mu$V\\
+Potencia estimada (esquina ff, $-40~^\circ$C, 1.95~V) & $\approx$0.60~mW (48.8\% secuencial, 47.8\% reloj)\\
+Advertencias & 7 pines con pendiente (\emph{slew}) excesiva, solo en la esquina lenta ss\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Evidencia de la ejecución}
+\begin{figure}[H]\centering
+\begin{subfigure}[t]{.49\linewidth}\centering\includegraphics[width=\linewidth]{ol_colab_flujo.jpg}\caption{Final del ruteo (0 violaciones) y verificaciones de tiempos.}\end{subfigure}\hfill
+\begin{subfigure}[t]{.49\linewidth}\centering\includegraphics[width=\linewidth]{ol_colab_metricas.jpg}\caption{Métricas finales impresas en el cuaderno.}\end{subfigure}
+\caption{Evidencia de la ejecución del flujo en Google Colab (23/11/2026).}\label{fig:olcolab}
+\end{figure}
+Además de las capturas, el repositorio conserva la evidencia completa del flujo: la bitácora \texttt{flow.log} con los 74 pasos y el mensaje final \emph{Flow complete}, el reporte de LVS con el resultado \emph{Circuits match uniquely}, los reportes de DRC de Magic y KLayout sin violaciones, y el reporte de fabricabilidad que marca antenas, LVS y DRC como aprobados.
+
+\subsection{Interpretación: de la FPGA al silicio}
+\begin{table}[H]\centering\small\caption{El mismo HDL implementado en FPGA y en ASIC.}\label{tab:fpgaasic}
+\begin{tabularx}{\textwidth}{p{4.2cm}CC}\toprule Aspecto & FPGA MAX 10 (DE10-Lite) & ASIC SKY130 (OpenLane)\\\midrule
+Registros (flip-flops) & 121 & 121\\
+Lógica combinacional & 228 LUT4 (Yosys) & 551 celdas estándar tras síntesis\\
+Frecuencia de operación & 50 MHz & 50 MHz con holgura de 11.5 ns ($\approx$118 MHz)\\
+Área & $\approx$0.5\% de una FPGA de 50k LE & 0.021 mm$^2$ de silicio\\
+Verificación & 28/28 pruebas funcionales y prototipo & DRC, LVS, antenas y STA limpios\\
+Reconfigurable & Sí & No: se fabrica una sola vez\\
+\bottomrule\end{tabularx}\end{table}
+El resultado es un layout \textbf{limpio para fabricación}: pasa DRC con dos herramientas independientes, pasa LVS (el circuito dibujado es exactamente el circuito sintetizado), no tiene violaciones de antena ni de tiempos en ninguna de las nueve esquinas de proceso, voltaje y temperatura, y el reporte de fabricabilidad marca DRC, LVS y antenas como aprobados. Tres resultados merecen destacarse:
+\begin{itemize}
+\item \textbf{Consistencia con la FPGA.} La síntesis para SKY130 produjo exactamente 121 flip-flops, la misma cifra que la estimación para MAX~10 (Sección~\ref{sec:recursos}). El diseño es portable: el mismo Verilog sirve para la tarjeta y para un chip.
+\item \textbf{Margen de tiempo amplio.} Aun en la esquina más lenta sobran 11.5~ns de los 20~ns del ciclo, por lo que el circuito podría operar a unos 118~MHz. Las 7 advertencias de pendiente en esa esquina se corrigen con búferes adicionales y no impidieron cerrar tiempos.
+\item \textbf{Tamaño mínimo.} Todo el nodo ocupa 0.021~mm$^2$, y casi la mitad de la potencia se va en el reloj y los registros. Esto confirma lo visto en la Sección~\ref{sec:recursos}: los contadores de 32 bits son el principal costo, y reducirlos al ancho mínimo ahorraría área y potencia también en silicio.
+\end{itemize}
+
+\subsection{Limitaciones y reproducibilidad}
+El layout no incluye anillo de pads ni protección electrostática, y no se envió a fabricar: demuestra que el diseño completa el flujo RTL-a-GDSII con una tecnología real, no que exista un chip físico. Las cifras de potencia usan la actividad por defecto de la herramienta y son solo una estimación. Para reproducir el resultado basta copiar la carpeta \texttt{openlane/} del repositorio a un entorno Linux o Colab con Nix y ejecutar el comando del Listado~\ref{lst:olcfg}; el archivo \texttt{LEEME.md} de esa carpeta describe el procedimiento y los resultados esperados.
+
+% =====================================================================
+\section{Conclusiones y trabajo futuro}\label{sec:concl}
+\subsection{Cumplimiento de objetivos}
+\begin{table}[H]\centering\small\caption{Respuesta a los objetivos específicos.}\label{tab:objetivos}
+\begin{tabularx}{\textwidth}{p{0.8cm}Y>{\raggedright\arraybackslash}p{3.6cm}}\toprule Obj. & Evidencia & Estado\\\midrule
+O1 & Dos HC-SR04 con divisores 1k/2k conectados a JP1 (Figuras~\ref{fig:esq} y \ref{fig:montaje}) & Cumplido; voltaje \pendiente\ de medir\\
+O2 & FSM 1 y 2; umbral exacto en 870 $\mu$s; 15/15 distancias & Cumplido\\
+O3 & LEDs y HEX verificados en 28 pruebas; fotos de C3 y C4 coinciden & Cumplido\\
+O4 & Asignador RR con exclusión de inválidos; C2--C8 aprobados & Cumplido\\
+O5 & Quartus, 4 bancos, 120 ensayos de latencia, síntesis y escalabilidad a 50 cajones; pruebas físicas parciales & Cumplido en simulación; falta campaña instrumentada\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Conclusiones}
+\begin{enumerate}
+\item La FPGA ejecuta el 100\% del procesamiento del nodo: medición, filtrado, validez, arbitraje, antirrebote y visualización, con solo 121 registros y 228 celdas lógicas.
+\item Separar \emph{libre} de \emph{desconocido} es la decisión de diseño más importante: en los casos C5--C7 el sistema nunca anunció un cajón sin lectura, y un sensor desconectado se excluye en 34--158~ms.
+\item El filtro de dos muestras rechazó la lectura espuria y acotó la latencia de cambio entre $T_{ch}$ y $2T_{ch}$ (137--265~ms simulados), en concordancia con el modelo analítico. La latencia está dominada por la pausa de 65~ms del sensor, no por la lógica.
+\item La comparación cuantitativa mostró que la ventaja de la FPGA no es la exactitud (limitada por el sensor) sino el determinismo, el paralelismo y el bajo costo de recursos.
+\item La lógica escala: la simulación de 50 cajones aprobó sus 17 pruebas y la versión paramétrica, 10\,157 comprobaciones con equidad perfecta del Round Robin, con un costo de unas 11 celdas por cajón ($\approx$1\% de la FPGA para 50). El límite real del escalamiento está en el tiempo de sensado y en las terminales de E/S, lo que justifica la red de nodos.
+\item Frente a las soluciones existentes, SmartPark ofrece un nodo sin Internet, sin imágenes y con un costo de materiales estimado muy inferior al de los sistemas comerciales; su posible protección industrial reside en la combinación de validez explícita, filtrado asimétrico y selección circular, no en la detección por sí sola.
+\item El mismo Verilog completó el flujo RTL-a-GDSII en SKY130 con DRC, LVS, antenas y tiempos limpios en 9 esquinas (holgura de +11.5~ns a 50~MHz, 0.021~mm$^2$), lo que demuestra que el diseño es portable de la FPGA a un ASIC.
+\item La discrepancia de HEX1 en la foto de C2 evidencia el valor de contrastar simulación y prototipo: la simulación permitió atribuirla a una versión anterior del bitstream.
+\end{enumerate}
+
+\textbf{Aprendizajes.} El proyecto consolidó el diseño de FSM síncronas, la medición de pulsos por conteo de ciclos, la sincronización de entradas asíncronas, el antirrebote, la verificación automatizada con bancos de prueba y, sobre todo, la diferencia entre un HDL correcto y un sistema eléctrico correctamente integrado (pines, bancos de E/S y polaridad).
+
+\subsection{Trabajo futuro}
+\begin{enumerate}
+\item \textbf{Campaña instrumentada:} medir voltajes, anchos de ECHO, latencia y falsos libres con 10 repeticiones por caso; repetir la fotografía de C2 con el bitstream final.
+\item \textbf{Filtro en reconexión} y contadores de ancho mínimo (87 registros, ya verificado en simulación).
+\item \textbf{Asignador de 50 cajones en la tarjeta:} registrar o segmentar la búsqueda circular para cerrar tiempos a 50~MHz y verificarlo con el analizador de tiempos de Quartus.
+\item \textbf{Protección industrial:} completar la búsqueda de anterioridades y, si procede, presentar la solicitud ante el IMPI dentro del plazo de gracia de 12 meses; registrar el código ante el INDAUTOR.
+\item \textbf{Enlace entre dos FPGA} por UART con la trama propuesta y medición de pérdida de paquetes.
+\item \textbf{FSM~4 y TTL} para excluir zonas sin reporte vigente.
+\item \textbf{Autenticación AES-CMAC} con medición de recursos y retardo.
+\item \textbf{Reservas exclusivas} con un árbitro atómico y pruebas de concurrencia.
+\item \textbf{Piloto autorizado} midiendo tiempo de búsqueda y comprensión de la señalización.
+\item \textbf{Silicio:} agregar anillo de pads, corregir las 7 advertencias de pendiente y evaluar el envío del layout a un programa de fabricación compartida.
+\end{enumerate}
+
+% =====================================================================
+\section{Repositorio y reproducibilidad}\label{sec:repo}
+\textbf{Repositorio:} \repourl.
+
+El repositorio está organizado así:
+\begin{table}[H]\centering\small\caption{Estructura del repositorio.}
+\begin{tabularx}{\textwidth}{p{4.4cm}Y}\toprule Carpeta & Contenido\\\midrule
+\texttt{hdl/} & \texttt{estacionamiento\_top.v}, \texttt{asignador\_rr.v}\\
+\texttt{quartus/} & \texttt{estacionamiento.qpf}, \texttt{.qsf}, \texttt{.sdc}\\
+\texttt{sim/} & Cuatro bancos de prueba, bitácoras (\texttt{*.log}) y \texttt{run\_sim.sh}\\
+\texttt{sim/analisis/} & Script de figuras de latencia y formas de onda\\
+\texttt{sim/escala/} & Asignador paramétrico de $N$ cajones, su banco de prueba ($N=50$) y la tabla de recursos\\
+\texttt{activehdl\_50/} & Proyecto de 50 cajones de Active-HDL: \texttt{asignador\_rr\_50.v}, \texttt{display\_7seg.v}, \texttt{estacionamiento\_50\_top.v}, \texttt{tb\_estacionamiento\_50.v} y los scripts \texttt{.do}\\
+\texttt{openlane/} & Configuración, GDSII, netlist final, métricas y reportes del flujo OpenLane/SKY130\\
+\texttt{docs/} & Reporte en PDF y fuente LaTeX con sus figuras\\
+\texttt{evidencia/} & Fotografías del montaje y captura de Active-HDL\\
+\bottomrule\end{tabularx}\end{table}
+Para reproducir la verificación basta ejecutar \texttt{sim/run\_sim.sh} (requiere Icarus Verilog), que compila y corre los bancos de prueba, incluido el de 50 cajones, y regenera las bitácoras usadas en la Sección~\ref{sec:res}.
+
+% =====================================================================
+\begin{thebibliography}{99}\small
+\bibitem{shoup2006} D. C. Shoup, ``Cruising for parking,'' \textit{Transport Policy}, vol. 13, no. 6, pp. 479--486, 2006, doi: 10.1016/j.tranpol.2006.05.005.
+\bibitem{lin2017} T. Lin, H. Rivano y F. Le Mouël, ``A survey of smart parking solutions,'' \textit{IEEE Trans. Intell. Transp. Syst.}, vol. 18, no. 12, pp. 3229--3253, 2017, doi: 10.1109/TITS.2017.2685143.
+\bibitem{barriga2019} J. J. Barriga \textit{et al.}, ``Smart parking: A literature review from the technological perspective,'' \textit{Applied Sciences}, vol. 9, no. 21, art. 4569, 2019, doi: 10.3390/app9214569.
+\bibitem{raj2024} A. Raj y S. D. Shetty, ``Smart parking systems technologies, tools, and challenges for implementing in a smart city environment: A survey based on IoT \& ML perspective,'' \textit{Int. J. Mach. Learn. Cybern.}, vol. 15, no. 7, pp. 2673--2694, 2024, doi: 10.1007/s13042-023-02056-5.
+\bibitem{udlap2026} Universidad de las Américas Puebla, \textit{Activity Report 2025--2026}. San Andrés Cholula, México, 2026. [En línea]. Disponible: \url{https://www.udlap.mx/informe/files/activity-report-2025-2026-UDLAP.pdf}
+\bibitem{posadas2025} J. P. F. Posadas-Duran, M. Sanchez-Meraz y F. Felipe-Duran, ``Web prototype for parking control on a university campus,'' en \textit{Proc. 23rd LACCEI Int. Multi-Conf. Eng., Educ., Technol.}, Ciudad de México, jul. 2025, doi: 10.18687/LACCEI2025.1.1.1979.
+\bibitem{inegi2026} Instituto Nacional de Estadística y Geografía (INEGI), ``Encuesta Nacional de Seguridad Pública Urbana (ENSU): septiembre de 2026,'' reporte de resultados, 23 oct. 2026. [En línea]. Disponible: \url{https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/ensu/ENSU2026_10_RR.pdf}
+\bibitem{abet2026} J. M. Ruiz Márquez, ``SmartPark UDLAP: A campus-wide FPGA smart parking network with lot-to-lot coordination and conflict-free reservation,'' propuesta CACEI--ABET--SO4, Universidad de las Américas Puebla, oct. 2026.
+\bibitem{epa} U.S. Environmental Protection Agency, ``Greenhouse gas emissions from a typical passenger vehicle.'' [En línea]. Disponible: \url{https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle}
+\bibitem{kian2012} A. Kianpisheh, N. Mustaffa, P. Limtrairut y P. Keikhosrokiani, ``Smart parking system (SPS) architecture using ultrasonic detector,'' \textit{Int. J. Softw. Eng. Appl.}, vol. 6, no. 3, pp. 51--58, 2012.
+\bibitem{pklot2015} P. R. L. de Almeida, L. S. Oliveira, A. S. Britto Jr., E. J. Silva Jr. y A. L. Koerich, ``PKLot -- A robust dataset for parking lot classification,'' \textit{Expert Syst. Appl.}, vol. 42, no. 11, pp. 4937--4949, 2015, doi: 10.1016/j.eswa.2015.02.009.
+\bibitem{geng2011} Y. Geng y C. G. Cassandras, ``A new smart parking system based on optimal resource allocation and reservations,'' en \textit{Proc. 14th IEEE ITSC}, 2011, pp. 979--984.
+\bibitem{kaur2013} R. Kaur y B. Singh, ``Design and implementation of car parking system on FPGA,'' \textit{Int. J. VLSI Design \& Commun. Syst.}, vol. 4, no. 3, 2013. [En línea]. Disponible: \url{https://arxiv.org/abs/1307.3051}
+\bibitem{vinod2025} D. Vinod y R. K. Megalingam, ``Automatic car parking system on FPGA using Verilog,'' en \textit{Proc. Int. Conf. Robotics and Mechatronics (ICRM)}, IEEE, 2025, doi: 10.1109/ICRM66809.2025.11349072.
+\bibitem{amato2017} G. Amato, F. Carrara, F. Falchi, C. Gennaro, C. Meghini y C. Vairo, ``Deep learning for decentralized parking lot occupancy detection,'' \textit{Expert Syst. Appl.}, vol. 72, pp. 327--334, 2017, doi: 10.1016/j.eswa.2016.10.055.
+\bibitem{zhang2013} Z. Zhang, X. Li, H. Yuan y F. Yu, ``A street parking system using wireless sensor networks,'' \textit{Int. J. Distrib. Sens. Netw.}, vol. 9, no. 6, art. 107975, 2013, doi: 10.1155/2013/107975.
+\bibitem{perkovic2020} T. Perković, P. Šolić, H. Zargariasl, D. Čoko y J. J. P. C. Rodrigues, ``Smart parking sensors: State of the art and performance evaluation,'' \textit{J. Clean. Prod.}, vol. 262, art. 121181, 2020, doi: 10.1016/j.jclepro.2020.121181.
+\bibitem{usdot2020} U.S. Department of Transportation, ITS Joint Program Office, ``The cost to install ultrasonic parking space availability sensors can range from \$300 to \$500 per space, depending on local labor costs,'' ITS Deployment Evaluation, ID 2020-SC00464, 2020. [En línea]. Disponible: \url{https://www.itskrs.its.dot.gov/2020-sc00464}
+\bibitem{patent7825827} ``Intelligent parking guidance apparatus and method,'' Patente EE. UU. US7825827B2. [En línea]. Disponible: \url{https://patents.google.com/patent/US7825827B2/en}
+\bibitem{patent10311723} ``Parking management system and method,'' Patente EE. UU. US10311723B2. [En línea]. Disponible: \url{https://patents.google.com/patent/US10311723B2/en}
+\bibitem{patent12711149} ``Parking infrastructure powered by a decentralized, distributed database,'' Patente EE. UU. US12711149B2. [En línea]. Disponible: \url{https://patents.google.com/patent/US12711149B2/en}
+\bibitem{patent9183748} ``Apparatus for determining available parking space and method thereof,'' Patente EE. UU. US9183748B2. [En línea]. Disponible: \url{https://patents.google.com/patent/US9183748B2/en}
+\bibitem{patent20070050240} ``Wireless parking guidance system,'' Solicitud de patente EE. UU. US20070050240A1, 2007. [En línea]. Disponible: \url{https://patents.google.com/patent/US20070050240A1/en}
+\bibitem{hcsr04} ElecFreaks, \textit{Ultrasonic Ranging Module HC-SR04}, hoja de datos. [En línea]. Disponible: \url{https://cse.unl.edu/~jfalkinburg/cse_courses/2019/236/HC-SR04.pdf}
+\bibitem{halliday} D. Halliday, R. Resnick y J. Walker, \textit{Fundamentals of Physics}, 10.ª ed. Hoboken, NJ, EE. UU.: Wiley, 2014, cap. 17.
+\bibitem{terasic} Terasic Technologies, \textit{DE10-Lite User Manual}. [En línea]. Disponible: \url{https://www.terasic.com.tw/cgi-bin/page/archive.pl?Language=English&No=1021}
+\bibitem{arduinomicros} Arduino, ``micros(),'' \textit{Arduino Language Reference}. [En línea]. Disponible: \url{https://www.arduino.cc/en/reference/micros}
+\bibitem{ieeeethics} IEEE, ``IEEE Code of Ethics,'' \textit{IEEE Policies}, sec. 7.8. [En línea]. Disponible: \url{https://www.ieee.org/about/corporate/governance/p7-8.html}
+\bibitem{acm2018} Association for Computing Machinery, ``ACM Code of Ethics and Professional Conduct,'' 2018. [En línea]. Disponible: \url{https://www.acm.org/code-of-ethics}
+\bibitem{onu2015} Naciones Unidas, ``Transformar nuestro mundo: la Agenda 2030 para el Desarrollo Sostenible,'' 2015. [En línea]. Disponible: \url{https://sdgs.un.org/2030agenda}
+\bibitem{nistcmac} M. Dworkin, \textit{Recommendation for Block Cipher Modes of Operation: The CMAC Mode for Authentication}, NIST SP 800-38B, 2005 (act. 2016). [En línea]. Disponible: \url{https://csrc.nist.gov/pubs/sp/800/38/b/upd1/final}
+\bibitem{nistgcm} M. Dworkin, \textit{Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC}, NIST SP 800-38D, 2007. [En línea]. Disponible: \url{https://csrc.nist.gov/pubs/sp/800/38/d/final}
+\bibitem{lfppi} Cámara de Diputados del H. Congreso de la Unión, \textit{Ley Federal de Protección a la Propiedad Industrial}, Diario Oficial de la Federación, 1 jul. 2020. [En línea]. Disponible: \url{https://portalhcd.diputados.gob.mx/LeyesBiblio/pdf/LFPPI_010720.pdf}
+\bibitem{wipomx} Organización Mundial de la Propiedad Intelectual e IMPI, \textit{Inventar el futuro: introducción a las patentes para las pequeñas y medianas empresas} (edición México). [En línea]. Disponible: \url{https://wipo.int/documents/d/business/docs-es-inventar-el-futuro-mx-es.pdf}
+\bibitem{wipoMXscp} Gobierno de México, ``Determinados aspectos de la legislación nacional en materia de patentes en México (LFPPI),'' comentarios al Comité Permanente sobre el Derecho de Patentes (SCP/33), OMPI. [En línea]. Disponible: \url{https://wipo.int/export/sites/www/scp/en/meetings/session_33/comments_received/mexico_1_es.pdf}
+\bibitem{inmegen2025} Instituto Nacional de Medicina Genómica, ``Protección de invenciones mediante patente,'' \textit{Código Innovación, Boletín Inmegen}, no. 3, may. 2025. [En línea]. Disponible: \url{https://www.inmegen.gob.mx/media/filer_public/26/06/04/03_bi_2025.pdf}
+\bibitem{aguilar2023} A. Aguilar Ruiz, ``Fundamentos generales para la protección de software y programas de cómputo en México,'' \textit{ReCIBE}, año 12, no. 1, may. 2023. [En línea]. Disponible: \url{https://recibe.cucei.udg.mx/index.php/ReCIBE/article/download/266/200/1347}
+\bibitem{uacj} Universidad Autónoma de Ciudad Juárez, \textit{Guía de invenciones}. [En línea]. Disponible: \url{https://www.uacj.mx/Investigacion/documentos/trasferenciatecnologica/Registro-de-PI/Guia_de_invenciones.pdf}
+\bibitem{lexlatin} LexLatin, ``Solicitudes provisionales de patente y los plazos del IMPI: qué cambió para la estrategia de tramitación bajo la LFPPI.'' [En línea]. Disponible: \url{https://lexlatin.com/opinion/solicitudes-provisionales-patente-plazos-impi-cambio-estrategia-tramitacion-lfppi-mexico}
+\bibitem{lfppi107} \textit{Ley Federal de Protección a la Propiedad Industrial}, art. 107 (publicación de la solicitud). [En línea]. Disponible: \url{https://mley.mx/LFPPI/articulo/107/}
+\bibitem{wipoMXscp2} Gobierno de México, comentarios sobre la LFPPI al Comité Permanente sobre el Derecho de Patentes (SCP/33), OMPI. [En línea]. Disponible: \url{https://wipo.int/export/sites/www/scp/en/meetings/session_33/comments_received/mexico_2_es.pdf}
+\bibitem{justia} Justia México, ``Preguntas y respuestas sobre patente.'' [En línea]. Disponible: \url{https://mexico.justia.com/derecho-de-la-propiedad-intelectual/patente/preguntas-y-respuestas-sobre-patente}
+\bibitem{wipo} Organización Mundial de la Propiedad Intelectual, ``Frequently asked questions: Patents.'' [En línea]. Disponible: \url{https://www.wipo.int/en/web/patents/faq_patents}
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+\section{Guía breve de reproducción}
+\begin{enumerate}
+\item Abrir \texttt{estacionamiento.qpf} en Quartus Prime Lite y verificar el dispositivo \texttt{10M50DAF484C7G}.
+\item Revisar el \texttt{.qsf}: los displays internos no deben llevar el estándar \texttt{3.3-V LVTTL}.
+\item Compilar y programar el \texttt{.sof} con el USB-Blaster (la configuración es volátil).
+\item Cablear sensores, divisores y LEDs según la Tabla~\ref{tab:jp1} y la Figura~\ref{fig:esq}.
+\item Interpretar HEX3 (cajón 1), HEX2 (cajón 2), HEX1 (libres) y HEX0 (destino); operar SW0 y KEY1.
+\item Para la simulación: \texttt{iverilog -g2012 -s tb\_casos -o casos.vvp estacionamiento\_top.v asignador\_rr.v tb\_casos.v} y \texttt{vvp casos.vvp}.
+\end{enumerate}
+
+\section{Correspondencia con la rúbrica del proyecto}
+\begin{table}[H]\centering\small\caption{Ubicación de la evidencia para cada criterio de la rúbrica.}
+\begin{tabularx}{\textwidth}{p{5.0cm}p{1.2cm}Y}\toprule Criterio & Peso & Secciones\\\midrule
+Diseño e implementación & 10\% & \ref{sec:met} (arquitectura, cálculos, FSM, código)\\
+Protagonismo de la FPGA & 15\% & Tabla~\ref{tab:protagonismo}; \ref{sec:recursos}\\
+Funcionamiento y ejecución & 10\% & \ref{sec:casos}, \ref{sec:res} (28/28, casos límite, fallas, 50 cajones)\\
+Originalidad e impacto social & 10\% & 1.1, 1.4, 2.6, \ref{sec:impacto}, \ref{sec:patente}\\
+Integración de dispositivos & 5\% & 4.2, Figura~\ref{fig:esq}\\
+Profundidad técnica & 10\% & 4.3, \ref{sec:fsm}, \ref{sec:lat}, \ref{sec:recursos}, \ref{sec:sim50}, \ref{sec:openlane}, \ref{sec:red}\\
+Estructura, motivación y objetivos & 7\% & Resumen, \ref{sec:edo}--\ref{sec:concl}\\
+Fundamento y comparación & 7\% & \ref{sec:edo}, \ref{sec:comp}, \ref{sec:patente}\\
+Metodología y casos de estudio & 7\% & \ref{sec:met}, \ref{sec:casos}\\
+Resultados y análisis & 8\% & \ref{sec:res}, \ref{sec:comp}\\
+Conclusiones y trabajo futuro & 6\% & \ref{sec:concl}\\
+Citas y referencias (IEEE) & 3\% & Texto y Referencias\\
+Repositorio y reproducibilidad & 2\% & \ref{sec:repo}\\
+\midrule Punto extra: layout OpenLane/SKY130 & +0.2 & \ref{sec:openlane}\\
+\bottomrule\end{tabularx}\end{table}
+\end{document}

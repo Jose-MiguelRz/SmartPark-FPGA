@@ -1,0 +1,12 @@
+{
+ "DESIGN_NAME": "estacionamiento_top",
+ "VERILOG_FILES": "dir::smartpark.v",
+ "CLOCK_PORT": "CLOCK_50",
+ "CLOCK_PERIOD": 20,
+ "FP_CORE_UTIL": 40,
+ "FP_PDN_VPITCH": 25,
+ "FP_PDN_HPITCH": 25,
+ "FP_PDN_VOFFSET": 5,
+ "FP_PDN_HOFFSET": 5,
+ "PRIMARY_GDSII_STREAMOUT_TOOL": "klayout"
+}

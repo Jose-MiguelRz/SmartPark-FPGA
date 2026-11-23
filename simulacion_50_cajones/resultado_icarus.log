@@ -1,0 +1,21 @@
+VCD info: dumpfile ondas_50.vcd opened for output.
+OK 1 | libres=50 fallas=0 destino=1 turno=1
+OK 2 | libres=50 fallas=0 destino=2 turno=2
+OK 3 | libres=50 fallas=0 destino=3 turno=3
+OK 4 | libres=47 fallas=0 destino=6 turno=3
+OK 5 | libres=47 fallas=0 destino=7 turno=7
+OK 6 | libres=46 fallas=1 destino=8 turno=7
+OK 7 | libres=46 fallas=1 destino=9 turno=9
+OK 8 | libres=1 fallas=0 destino=50 turno=9
+OK 9 | libres=1 fallas=0 destino=50 turno=1
+OK 10 | libres=0 fallas=1 destino=0 turno=1
+OK 11 | libres=0 fallas=1 destino=0 turno=1
+OK 12 | libres=1 fallas=1 destino=1 turno=1
+OK 13 | libres=1 fallas=1 destino=1 turno=2
+OK 14 | libres=0 fallas=50 destino=0 turno=2
+OK 15 | libres=0 fallas=0 destino=0 turno=2
+OK 16 | libres=25 fallas=0 destino=2 turno=2
+OK 17 | libres=25 fallas=0 destino=4 turno=3
+
+EXITO: 17 pruebas automatizadas pasaron.
+tb_estacionamiento_50.v:110: $finish called at 172000 (1ps)

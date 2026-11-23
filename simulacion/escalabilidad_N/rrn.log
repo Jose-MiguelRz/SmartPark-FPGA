@@ -1,0 +1,6 @@
+EQUIDAD,cajones_con_2_concesiones=50_de_50
+ESCENARIO,destino_tras_ocupar_3_5=6,libres=47
+ESCENARIO,destino_con_7_invalido=8,libres=46
+ESCENARIO,patron_alterno_libres=25
+RESUMEN_N50,pasadas=10157,fallas=0
+tb_asignador_rr_n.v:84: $finish called at 310160000 (1ps)
