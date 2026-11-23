@@ -27,7 +27,7 @@
 \newcolumntype{C}{>{\centering\arraybackslash}X}
 \newcommand{\pendiente}{\textit{pendiente}}
 % URL del repositorio: SUSTITUIR por el enlace real antes de entregar.
-\newcommand{\repourl}{\textbf{[INSERTAR URL DE GITHUB]}}
+\newcommand{\repourl}{\url{https://github.com/Jose-MiguelRz/SmartPark-FPGA}}
 \input{diagramas.tex}
 \newcommand{\ajustar}[1]{\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{#1}}
 
@@ -37,7 +37,7 @@
 \thispagestyle{empty}\centering\vspace*{-1cm}
 {\color{verdeudlap}\rule{\textwidth}{2pt}\par}\vspace{0.6cm}
 {\Large\scshape Universidad de las Américas Puebla\par}\vspace{0.5cm}
-\IfFileExists{Escudo.png}{\includegraphics[width=0.18\linewidth]{Escudo.png}}{\fbox{\parbox[c][2.4cm][c]{0.18\linewidth}{\centering\small Escudo UDLAP}}}\par
+\includegraphics[width=0.22\linewidth]{figuras/escudo_udlap.png}\par
 \vspace{0.5cm}
 {\normalsize\scshape Departamento de Computación, Electrónica y Mecatrónica\par}
 \vspace{0.2cm}
@@ -538,7 +538,7 @@ Cajones impares ocupados (\texttt{1555\ldots}) & 16--17 & 25 & 2, 4 & \texttt{25
 \bottomrule\end{tabularx}\end{table}
 La consola reporta que las \textbf{17 pruebas automatizadas pasaron} y que la simulación terminó a los 172~ns. Los resultados confirman que la política del nodo de dos cajones ---recomendar solo cajones válidos y libres, en orden circular--- se conserva al pasar a 50 posiciones.
 
-\textbf{Reproducción independiente.} Los cuatro archivos fuente del proyecto de Active-HDL están en la carpeta \texttt{activehdl\_50/} del repositorio. Para comprobar que la prueba no depende de la herramienta, se compilaron sin cambios con Icarus Verilog 12.0: el banco imprimió las mismas 17 líneas \texttt{OK}, el mensaje \texttt{EXITO: 17 pruebas automatizadas pasaron} y terminó también a los 172~ns, exactamente como en la Figura~\ref{fig:sim50}. El módulo \texttt{asignador\_rr\_50.v} implementa la búsqueda circular con un recorrido combinacional de los 50 cajones a partir de \texttt{turno}, cuenta por separado los libres y los sensores sin lectura, y solo marca como disponible un cajón con \texttt{valido}~$\wedge$~$\overline{\texttt{ocupado}}$, la misma regla del diseño de dos cajones.
+\textbf{Reproducción independiente.} Los cuatro archivos fuente del proyecto de Active-HDL están en la carpeta \texttt{simulacion\_50\_cajones/} del repositorio. Para comprobar que la prueba no depende de la herramienta, se compilaron sin cambios con Icarus Verilog 12.0: el banco imprimió las mismas 17 líneas \texttt{OK}, el mensaje \texttt{EXITO: 17 pruebas automatizadas pasaron} y terminó también a los 172~ns, exactamente como en la Figura~\ref{fig:sim50}. El módulo \texttt{asignador\_rr\_50.v} implementa la búsqueda circular con un recorrido combinacional de los 50 cajones a partir de \texttt{turno}, cuenta por separado los libres y los sensores sin lectura, y solo marca como disponible un cajón con \texttt{valido}~$\wedge$~$\overline{\texttt{ocupado}}$, la misma regla del diseño de dos cajones.
 
 \subsubsection{Generalización paramétrica reproducible}
 Para que la escalabilidad pueda reproducirse con herramientas libres, se añadió al repositorio el módulo \texttt{asignador\_rr\_n.v}, parametrizado por $N$. Su búsqueda circular duplica el vector de libres, lo rota según el puntero y codifica el primer bit activo:
@@ -847,7 +847,7 @@ El resultado es un layout \textbf{limpio para fabricación}: pasa DRC con dos he
 \end{itemize}
 
 \subsection{Limitaciones y reproducibilidad}
-El layout no incluye anillo de pads ni protección electrostática, y no se envió a fabricar: demuestra que el diseño completa el flujo RTL-a-GDSII con una tecnología real, no que exista un chip físico. Las cifras de potencia usan la actividad por defecto de la herramienta y son solo una estimación. Para reproducir el resultado basta copiar la carpeta \texttt{openlane/} del repositorio a un entorno Linux o Colab con Nix y ejecutar el comando del Listado~\ref{lst:olcfg}; el archivo \texttt{LEEME.md} de esa carpeta describe el procedimiento y los resultados esperados.
+El layout no incluye anillo de pads ni protección electrostática, y no se envió a fabricar: demuestra que el diseño completa el flujo RTL-a-GDSII con una tecnología real, no que exista un chip físico. Las cifras de potencia usan la actividad por defecto de la herramienta y son solo una estimación. Para reproducir el resultado basta abrir el cuaderno \texttt{SmartPark\_OpenLane\_Colab.ipynb} de la carpeta \texttt{openlane\_sky130/} del repositorio en Google Colab, o ejecutar el comando del Listado~\ref{lst:olcfg} en Linux con Nix; el \texttt{README.md} de esa carpeta describe el procedimiento y los resultados esperados.
 
 % =====================================================================
 \section{Conclusiones y trabajo futuro}\label{sec:concl}
@@ -894,19 +894,17 @@ O5 & Quartus, 4 bancos, 120 ensayos de latencia, síntesis y escalabilidad a 50 
 \textbf{Repositorio:} \repourl.
 
 El repositorio está organizado así:
-\begin{table}[H]\centering\small\caption{Estructura del repositorio.}
-\begin{tabularx}{\textwidth}{p{4.4cm}Y}\toprule Carpeta & Contenido\\\midrule
-\texttt{hdl/} & \texttt{estacionamiento\_top.v}, \texttt{asignador\_rr.v}\\
-\texttt{quartus/} & \texttt{estacionamiento.qpf}, \texttt{.qsf}, \texttt{.sdc}\\
-\texttt{sim/} & Cuatro bancos de prueba, bitácoras (\texttt{*.log}) y \texttt{run\_sim.sh}\\
-\texttt{sim/analisis/} & Script de figuras de latencia y formas de onda\\
-\texttt{sim/escala/} & Asignador paramétrico de $N$ cajones, su banco de prueba ($N=50$) y la tabla de recursos\\
-\texttt{activehdl\_50/} & Proyecto de 50 cajones de Active-HDL: \texttt{asignador\_rr\_50.v}, \texttt{display\_7seg.v}, \texttt{estacionamiento\_50\_top.v}, \texttt{tb\_estacionamiento\_50.v} y los scripts \texttt{.do}\\
-\texttt{openlane/} & Configuración, GDSII, netlist final, métricas y reportes del flujo OpenLane/SKY130\\
-\texttt{docs/} & Reporte en PDF y fuente LaTeX con sus figuras\\
-\texttt{evidencia/} & Fotografías del montaje y captura de Active-HDL\\
+\begin{table}[H]\centering\footnotesize\caption{Estructura del repositorio.}
+\begin{tabularx}{\textwidth}{p{5.3cm}Y}\toprule Carpeta & Contenido\\\midrule
+\texttt{quartus/} & Proyecto de Quartus para la DE10-Lite: \texttt{estacionamiento\_top.v}, \texttt{asignador\_rr.v}, \texttt{.qpf}, \texttt{.qsf} y \texttt{.sdc}\\
+\texttt{simulacion/} & Seis bancos de prueba (\texttt{testbench/}), bitácoras (\texttt{resultados/}), script de figuras (\texttt{analisis/}) y los scripts \texttt{run\_all.sh} y \texttt{run\_all.bat}\\
+\texttt{simulacion/escalabilidad\_N/} & Asignador paramétrico de $N$ cajones, su banco de prueba ($N=50$) y la tabla de recursos\\
+\texttt{simulacion/variante\_contadores/} & Variante con contadores reducidos (87 registros)\\
+\texttt{simulacion\_50\_cajones/} & Proyecto de 50 cajones de Active-HDL: \texttt{asignador\_rr\_50.v}, \texttt{display\_7seg.v}, \texttt{estacionamiento\_50\_top.v}, \texttt{tb\_estacionamiento\_50.v}, los scripts \texttt{.do} y la captura\\
+\texttt{openlane\_sky130/} & Cuaderno de Colab, configuración, GDSII, netlist final, métricas, 113 reportes e imágenes del layout\\
+\texttt{docs/} & Este reporte en PDF, la propuesta ABET, la fuente LaTeX y las imágenes (diagramas, prototipo, resultados)\\
 \bottomrule\end{tabularx}\end{table}
-Para reproducir la verificación basta ejecutar \texttt{sim/run\_sim.sh} (requiere Icarus Verilog), que compila y corre los bancos de prueba, incluido el de 50 cajones, y regenera las bitácoras usadas en la Sección~\ref{sec:res}.
+{\sloppy Cada carpeta incluye un \texttt{README.md} con explicación e imágenes. Para reproducir la verificación basta ejecutar \texttt{simulacion/run\_all.sh} (o \texttt{run\_all.bat} en Windows; requiere Icarus Verilog), que compila y corre los bancos de prueba, incluido el de 50 cajones, y regenera las bitácoras usadas en la Sección~\ref{sec:res}.\par}
 
 % =====================================================================
 \begin{thebibliography}{99}\small
