@@ -127,7 +127,7 @@ El cambio de prioridad fue deliberado: un sensor real expone problemas (niveles 
 
 
 \subsection{Organización del documento}
-La Sección~\ref{sec:edo} revisa el estado del arte y la \ref{sec:fund} el fundamento técnico; la \ref{sec:met} describe la metodología, con cálculos de diseño y diagramas de estados; la \ref{sec:casos} define los casos de estudio; la \ref{sec:res} presenta los resultados, incluida la escalabilidad a 50 cajones; y la \ref{sec:comp} el análisis comparativo cualitativo y cuantitativo. Las Secciones \ref{sec:impacto}, \ref{sec:red} y \ref{sec:patente} tratan el impacto, la extensión a red y la protección industrial; la \ref{sec:openlane} presenta el punto extra (layout del circuito con OpenLane y SKY130); y la \ref{sec:concl} concluye.
+La Sección~\ref{sec:edo} revisa el estado del arte y la \ref{sec:fund} el fundamento técnico; la \ref{sec:met} describe la metodología, con cálculos de diseño y diagramas de estados; la \ref{sec:casos} define los casos de estudio; la \ref{sec:res} presenta los resultados, incluida la escalabilidad a 50 cajones; y la \ref{sec:comp} el análisis: del diagrama RTL obtenido de Quartus y comparativo, cualitativo y cuantitativo, incluida la originalidad. Las Secciones \ref{sec:impacto}, \ref{sec:red} y \ref{sec:patente} tratan el impacto, la extensión a red y la protección industrial; la \ref{sec:openlane} presenta el punto extra (layout del circuito con OpenLane y SKY130); y la \ref{sec:concl} concluye.
 
 % =====================================================================
 \section{Estado del arte}\label{sec:edo}
@@ -489,8 +489,7 @@ Los 100 eventos quedaron dentro de los límites teóricos, y las medias difieren
 
 En términos del usuario, el nodo actualiza la recomendación en menos de 0.27~s tras un cambio, un tiempo muy inferior al que tarda un vehículo en recorrer un pasillo. La latencia está dominada por la pausa de 65~ms recomendada por el fabricante, no por la lógica de la FPGA.
 
-\subsection{Implementación en Quartus: recursos y diagrama RTL}\label{sec:recursos}
-\subsubsection{Resumen de compilación}
+\subsection{Implementación en Quartus: resumen de compilación}\label{sec:recursos}
 El proyecto de la carpeta \texttt{quartus/} del repositorio se compiló completo en Quartus Prime Lite (análisis y síntesis, \emph{fitter}, ensamblador y análisis de tiempos). La Tabla~\ref{tab:quartus} transcribe el resumen del flujo (\emph{Flow Summary}) que entregó la herramienta y lo compara con la capacidad del dispositivo \cite{intelmax10}.
 \begin{table}[H]\centering\small\caption{Resumen de compilación de Quartus Prime (\emph{Flow Summary}) del proyecto SmartPark.}\label{tab:quartus}
 \begin{tabularx}{\textwidth}{p{4.6cm}p{2.1cm}p{2.3cm}p{1.2cm}Y}\toprule
@@ -526,48 +525,8 @@ Contadores ajustados (22/21/19 bits) & 87 ($-28\%$) & 207 ($-9\%$) & 28/28\\
 \bottomrule\end{tabularx}\end{table}
 Yosys y Quartus coinciden en el orden de magnitud (228 frente a 220 celdas lógicas; 121 frente a 123 registros); Quartus es la referencia porque es la herramienta que programa la tarjeta. De los registros, 96 pertenecen a los contadores de 32 bits: ajustarlos al ancho mínimo calculado en (7) conserva la funcionalidad (mismas 28 pruebas aprobadas) y reduce los registros 28\%.
 
-\subsubsection{Diagrama RTL generado por Quartus}\label{sec:rtlq}
-El \emph{RTL Viewer} de Quartus (\emph{Tools} $\rightarrow$ \emph{Netlist Viewers} $\rightarrow$ \emph{RTL Viewer}) dibuja el circuito que la herramienta infirió del Verilog \emph{antes} de mapearlo a LUTs: registros (rectángulos), multiplexores (trapecios \texttt{Selector}), comparadores (\texttt{LessThan}, \texttt{Equal}), sumadores (\texttt{Add}), máquinas de estados (bloque amarillo) e instancias de submódulos (bloque verde). La Figura~\ref{fig:rtlq} reproduce el diagrama completo de \texttt{estacionamiento\_top} en formato vectorial (se puede ampliar en el PDF) con nueve zonas marcadas, y la Tabla~\ref{tab:rtlzonas} explica cada una. El flujo de datos va de izquierda a derecha: de los pines de entrada a los registros y de ahí a los pines de salida.
+El diagrama RTL que Quartus genera a partir del mismo proyecto se analiza en detalle en la Sección~\ref{sec:rtlq}.
 
-\begin{figure}[H]\centering
-\begin{tikzpicture}[zona/.style={draw=#1,very thick,fill=#1,fill opacity=0.10,draw opacity=0.9,rounded corners=1pt},
-  num/.style={circle,draw=#1,fill=#1,text=white,font=\bfseries\scriptsize,inner sep=0.8pt,minimum size=10pt}]
-\node[anchor=south west,inner sep=0] (img) at (0,0) {\includegraphics[width=\linewidth,viewport=28 268 585 524,clip]{rtl_quartus.pdf}};
-\begin{scope}[x={(img.south east)},y={(img.north west)}]
-\draw[zona=gray] (0.000,0.008) rectangle (0.016,0.227);  \node[num=gray,anchor=south] at (0.008,0.232) {1};
-\draw[zona=azulp] (0.014,0.031) rectangle (0.178,0.922); \node[num=azulp,anchor=south west] at (0.014,0.927) {2};
-\draw[zona=teal] (0.199,0.164) rectangle (0.278,0.309);  \node[num=teal,anchor=south west] at (0.199,0.314) {3};
-\draw[zona=orange] (0.303,0.172) rectangle (0.354,0.262); \node[num=orange,anchor=south west] at (0.303,0.267) {4};
-\draw[zona=violet] (0.384,0.094) rectangle (0.454,0.995); \node[num=violet,anchor=north east] at (0.380,0.995) {5};
-\draw[zona=red!70!black] (0.278,0.040) rectangle (0.381,0.160); \node[num=red!70!black,anchor=north east] at (0.275,0.150) {6};
-\draw[zona=verdeudlap] (0.458,0.012) rectangle (0.837,0.219); \node[num=verdeudlap,anchor=south west] at (0.458,0.224) {7};
-\draw[zona=green!50!black] (0.840,0.004) rectangle (0.864,0.066); \node[num=green!50!black,anchor=south] at (0.852,0.071) {8};
-\draw[zona=doradoudlap] (0.866,0.004) rectangle (0.996,0.375); \node[num=doradoudlap,anchor=south east] at (0.996,0.380) {9};
-\end{scope}
-\end{tikzpicture}
-\caption{Diagrama RTL de \texttt{estacionamiento\_top} generado por el RTL Viewer de Quartus Prime 21.1 (vectorial; se puede ampliar). Zonas: (1) entradas, (2) temporizador \texttt{contador}, (3) sincronizador de ECHO y canal, (4) máquina de estados \texttt{estado} (FSM~1), (5) medidor \texttt{ancho\_echo}, (6) validez, (7) clasificación y filtro de dos lecturas (FSM~2), (8) submódulo \texttt{asignador\_rr} (FSM~3a y 3b) y (9) salidas. La Tabla~\ref{tab:rtlzonas} detalla cada zona.}\label{fig:rtlq}
-\end{figure}
-
-\begin{table}[H]\centering\footnotesize\caption{Lectura del diagrama RTL de Quartus por zonas (Figura~\ref{fig:rtlq}).}\label{tab:rtlzonas}
-\begin{tabularx}{\textwidth}{c p{3.0cm} p{5.6cm} Y}\toprule
-Zona & Bloque & Elementos que muestra Quartus & Función en el diseño\\\midrule
-1 & Entradas & \texttt{CLOCK\_50}, \texttt{RESET\_N}, \texttt{ECHO[1..0]}, \texttt{SW0}, \texttt{KEY1\_N} & Pines físicos que alimentan todo el circuito\\
-2 & Temporizador \texttt{contador} & Comparadores \texttt{LessThan1}--\texttt{3}, sumador \texttt{Add0}, 32 multiplexores \texttt{Selector2}--\texttt{33} y el registro \texttt{contador[31..0]} & Mide los 12~$\mu$s de TRIG, el \emph{timeout} de 30~ms y la pausa de 65~ms (FSM~1)\\
-3 & Sincronizador y canal & Registros \texttt{echo\_meta}, \texttt{echo\_sync} y \texttt{canal}; selector \texttt{echo\_actual} & Dos flip-flops contra metaestabilidad y elección del sensor activo\\
-4 & Máquina de estados \texttt{estado} & Bloque amarillo con los estados \texttt{INICIO}, \texttt{DISPARO}, \texttt{ESPERA\_SUBIDA}, \texttt{MIDE\_ECHO} y \texttt{PAUSA} & FSM~1 reconocida automáticamente por Quartus\\
-5 & Medidor \texttt{ancho\_echo} & Columna de 32 multiplexores \texttt{Selector34}--\texttt{72}, sumador \texttt{Add1} y registros \texttt{ancho\_echo[31..0]} y \texttt{valido} & Cuenta los ciclos que ECHO permanece en alto (resolución de 20~ns)\\
-6 & Validez & Multiplexores \texttt{valido\textasciitilde} & Pone \texttt{valido}~=~0 en \emph{timeout} y 1 en la primera lectura (FSM~2)\\
-7 & Clasificación y filtro & Comparador \texttt{LessThan0} ($\le$ 43\,500 ciclos), multiplexores y registros \texttt{candidato} y \texttt{candidato\_valido}, lógica de \texttt{ocupado} & Decide \emph{cerca} y aplica el filtro de dos lecturas (FSM~2)\\
-8 & \texttt{asignador\_rr:rr} & Instancia jerárquica (bloque verde) con entradas \texttt{libres}, \texttt{origen\_sw}, \texttt{siguiente\_n} y salida \texttt{destino} & Antirrebote y Round Robin (FSM~3a y 3b)\\
-9 & Salidas & Registros \texttt{TRIG} y \texttt{ocupado}, lógica de \texttt{LED\_ROJO} y \texttt{LED\_VERDE}, decodificadores de HEX3/HEX2, instancia \texttt{digito\_7seg:d1} (HEX1), HEX0 y LEDR & Indicadores para el conductor y diagnóstico\\
-\bottomrule\end{tabularx}\end{table}
-
-Del diagrama se desprenden tres observaciones:
-\begin{itemize}
-\item \textbf{Las dos columnas altas son el mayor costo del diseño.} Corresponden a los 64 multiplexores que eligen, bit por bit, el siguiente valor de los contadores de 32 bits según el estado. El diagrama confirma visualmente lo que mide la Tabla~\ref{tab:recursos}: reducir el ancho de los contadores es la optimización más rentable.
-\item \textbf{Quartus reconoce la FSM~1 como máquina de estados} (bloque amarillo) y la lista con sus estados. Esto valida que el \texttt{case} está escrito con el estilo que la herramienta espera y explica la codificación \emph{one-hot} de la Tabla~\ref{tab:quartus}.
-\item \textbf{La jerarquía coincide con la arquitectura de la Figura~\ref{fig:arq}}: un módulo superior con la medición y la clasificación, el submódulo \texttt{asignador\_rr} y el decodificador \texttt{digito\_7seg}. No aparecen memorias ni \emph{latches}: todo el estado está en registros sincronizados con \texttt{CLOCK\_50}.
-\end{itemize}
 
 
 
@@ -645,11 +604,104 @@ El costo crece de forma casi lineal, unas 11 celdas por cajón, y solo $\lceil\l
 El escalamiento \textbf{físico} tiene otros límites. Con un solo temporizador compartido, el periodo de revisita crece como $T_{ch}\approx N\times65$~ms: 3.3~s para 50 sensores, con latencias de hasta $2T_{ch}\approx6.5$~s. La FPGA permite resolverlo con un contador por canal y disparos por grupos separados físicamente: con $G$ grupos simultáneos, $T_{ch}\approx(N/G)\times65$~ms, y con 25 grupos de dos se recuperan los 133~ms actuales. El número de terminales de E/S de la tarjeta también limita la cantidad de sensores por nodo; por eso la propuesta ABET fija hasta 32 cajones por nodo \cite{abet2026}, y la escala de un estacionamiento completo se alcanza con la red de nodos de la Sección~\ref{sec:red}.
 
 % =====================================================================
-\section{Análisis comparativo}\label{sec:comp}
-\subsection{Análisis cualitativo}
+\section{Análisis}\label{sec:comp}
+\subsection{Análisis del diagrama RTL obtenido de Quartus}\label{sec:rtlq}
+\subsubsection{Qué es y cómo se obtuvo}
+RTL significa \emph{Register-Transfer Level} (nivel de transferencia de registros): describe un circuito como un conjunto de registros y de las operaciones combinacionales que transforman los datos entre ellos. El \emph{RTL Viewer} de Quartus dibuja ese circuito tal como la herramienta lo infirió del Verilog, \emph{antes} de mapearlo a las LUT de la MAX~10. Por eso conserva la estructura que escribió el diseñador ---nombres de señales, buses, máquinas de estados y submódulos---, a diferencia del \emph{Technology Map Viewer}, que muestra las celdas físicas ya optimizadas.
+
+El diagrama se obtuvo así, con Quartus Prime 21.1.1 Lite sobre el proyecto de la carpeta \texttt{quartus/}: (1) se ejecutó la compilación (basta con \emph{Analysis \& Elaboration}); (2) se abrió \emph{Tools} $\rightarrow$ \emph{Netlist Viewers} $\rightarrow$ \emph{RTL Viewer}; y (3) se exportó la vista del módulo superior \texttt{estacionamiento\_top} a PDF. El archivo es vectorial, por lo que la Figura~\ref{fig:rtlq} se puede ampliar sin perder detalle; el original está en \texttt{docs/img/quartus/rtl\_viewer.pdf} del repositorio.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[zona/.style={draw=#1,very thick,fill=#1,fill opacity=0.10,draw opacity=0.9,rounded corners=1pt},
+  num/.style={circle,draw=#1,fill=#1,text=white,font=\bfseries\scriptsize,inner sep=0.8pt,minimum size=10pt}]
+\node[anchor=south west,inner sep=0] (img) at (0,0) {\includegraphics[width=\linewidth,viewport=28 268 585 524,clip]{rtl_quartus.pdf}};
+\begin{scope}[x={(img.south east)},y={(img.north west)}]
+\draw[zona=gray] (0.000,0.008) rectangle (0.016,0.227);  \node[num=gray,anchor=south west] at (0.000,0.232) {1};
+\draw[zona=azulp] (0.014,0.031) rectangle (0.178,0.922); \node[num=azulp,anchor=south west] at (0.014,0.927) {2};
+\draw[zona=teal] (0.199,0.164) rectangle (0.278,0.309);  \node[num=teal,anchor=south west] at (0.199,0.314) {3};
+\draw[zona=orange] (0.303,0.172) rectangle (0.354,0.262); \node[num=orange,anchor=south west] at (0.303,0.267) {4};
+\draw[zona=violet] (0.384,0.094) rectangle (0.454,0.995); \node[num=violet,anchor=north east] at (0.380,0.995) {5};
+\draw[zona=red!70!black] (0.278,0.040) rectangle (0.381,0.160); \node[num=red!70!black,anchor=north east] at (0.275,0.150) {6};
+\draw[zona=verdeudlap] (0.458,0.012) rectangle (0.837,0.219); \node[num=verdeudlap,anchor=south west] at (0.458,0.224) {7};
+\draw[zona=green!50!black] (0.840,0.004) rectangle (0.864,0.066); \node[num=green!50!black,anchor=south] at (0.852,0.071) {8};
+\draw[zona=doradoudlap] (0.866,0.004) rectangle (0.996,0.375); \node[num=doradoudlap,anchor=south east] at (0.996,0.380) {9};
+\end{scope}
+\end{tikzpicture}
+\caption{Diagrama RTL de \texttt{estacionamiento\_top} generado por el RTL Viewer de Quartus Prime 21.1 (vectorial; se puede ampliar). Zonas: (1) entradas, (2) temporizador \texttt{contador}, (3) sincronizador de ECHO y canal, (4) máquina de estados \texttt{estado} (FSM~1), (5) medidor \texttt{ancho\_echo}, (6) validez, (7) clasificación y filtro de dos lecturas (FSM~2), (8) submódulo \texttt{asignador\_rr} (FSM~3a y 3b) y (9) salidas. La Tabla~\ref{tab:rtlzonas} detalla cada zona.}\label{fig:rtlq}
+\end{figure}
+
+\subsubsection{Cómo leer el diagrama}
+La Tabla~\ref{tab:rtlsimbolos} resume los símbolos que aparecen. El flujo de datos va de izquierda a derecha: de los pines de entrada (zona~1) a los registros y de ahí a los pines de salida (zona~9).
+\begin{table}[H]\centering\footnotesize\caption{Símbolos del RTL Viewer de Quartus y su significado en SmartPark.}\label{tab:rtlsimbolos}
+\begin{tabularx}{\textwidth}{p{3.2cm}p{4.3cm}Y}\toprule
+Símbolo o nombre & Qué representa & Ejemplo en el diagrama\\\midrule
+Rectángulo con \texttt{D}, \texttt{Q}, \texttt{CLK}, \texttt{CLRN}, \texttt{SCLR}, \texttt{ENA} & Registro de uno o varios bits. \texttt{CLRN}: borrado asíncrono; \texttt{SCLR}: borrado síncrono; \texttt{ENA}: habilitación & \texttt{contador[31..0]}, \texttt{ancho\_echo[31..0]}, \texttt{ocupado[1..0]}\\
+Trapecio \texttt{Selector} con \texttt{DATA}, \texttt{SEL}, \texttt{OUT} & Multiplexor: elige uno de varios datos según \texttt{SEL}. Quartus los genera a partir del \texttt{case (estado)} & \texttt{Selector2}--\texttt{33} (siguiente valor de \texttt{contador})\\
+\texttt{LessThan} & Comparador de magnitud ($<$, $\le$) & \texttt{LessThan0}: \texttt{ancho\_echo} $\le$ 43\,500\\
+\texttt{Add} & Sumador & \texttt{Add1}: \texttt{ancho\_echo + 1}\\
+\texttt{Equal} & Comparador de igualdad & \texttt{destino == 0} para HEX0 y LEDR7\\
+\texttt{WideOr} & OR de muchas entradas & ``algún sensor inválido'' para LEDR6\\
+Bloque amarillo & Máquina de estados detectada por Quartus & \texttt{estado} con sus cinco estados\\
+Bloque verde & Instancia de un submódulo (se abre con doble clic) & \texttt{asignador\_rr:rr}, \texttt{digito\_7seg:d1}\\
+Nombre con \texttt{\textasciitilde} & Red interna creada por la herramienta & \texttt{valido\textasciitilde 6}, \texttt{ocupado\textasciitilde [3..2]}\\
+\texttt{[31..0]} & Bus de varios bits & \texttt{contador[31..0]} (32 bits)\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsubsection{Zonas del diagrama}
+\begin{table}[H]\centering\footnotesize\caption{Lectura del diagrama RTL de Quartus por zonas (Figura~\ref{fig:rtlq}).}\label{tab:rtlzonas}
+\begin{tabularx}{\textwidth}{c p{3.0cm} p{5.6cm} Y}\toprule
+Zona & Bloque & Elementos que muestra Quartus & Función en el diseño\\\midrule
+1 & Entradas & \texttt{CLOCK\_50}, \texttt{RESET\_N}, \texttt{ECHO[1..0]}, \texttt{SW0}, \texttt{KEY1\_N} & Pines físicos que alimentan todo el circuito\\
+2 & Temporizador \texttt{contador} & Comparadores \texttt{LessThan1}--\texttt{3}, sumador \texttt{Add0}, 32 multiplexores \texttt{Selector2}--\texttt{33} y el registro \texttt{contador[31..0]} & Mide los 12~$\mu$s de TRIG, el \emph{timeout} de 30~ms y la pausa de 65~ms (FSM~1)\\
+3 & Sincronizador y canal & Registros \texttt{echo\_meta}, \texttt{echo\_sync} y \texttt{canal}; selector \texttt{echo\_actual} & Dos flip-flops contra metaestabilidad y elección del sensor activo\\
+4 & Máquina de estados \texttt{estado} & Bloque amarillo con los estados \texttt{INICIO}, \texttt{DISPARO}, \texttt{ESPERA\_SUBIDA}, \texttt{MIDE\_ECHO} y \texttt{PAUSA} & FSM~1 reconocida automáticamente por Quartus\\
+5 & Medidor \texttt{ancho\_echo} & Columna de 32 multiplexores \texttt{Selector34}--\texttt{72}, sumador \texttt{Add1} y registros \texttt{ancho\_echo[31..0]} y \texttt{valido} & Cuenta los ciclos que ECHO permanece en alto (resolución de 20~ns)\\
+6 & Validez & Multiplexores \texttt{valido\textasciitilde} & Pone \texttt{valido}~=~0 en \emph{timeout} y 1 en la primera lectura (FSM~2)\\
+7 & Clasificación y filtro & Comparador \texttt{LessThan0} ($\le$ 43\,500 ciclos), multiplexores y registros \texttt{candidato} y \texttt{candidato\_valido}, lógica de \texttt{ocupado} & Decide \emph{cerca} y aplica el filtro de dos lecturas (FSM~2)\\
+8 & \texttt{asignador\_rr:rr} & Instancia jerárquica (bloque verde) con entradas \texttt{libres}, \texttt{origen\_sw}, \texttt{siguiente\_n} y salida \texttt{destino} & Antirrebote y Round Robin (FSM~3a y 3b)\\
+9 & Salidas & Registros \texttt{TRIG} y \texttt{ocupado}, lógica de \texttt{LED\_ROJO} y \texttt{LED\_VERDE}, decodificadores de HEX3/HEX2, instancia \texttt{digito\_7seg:d1} (HEX1), HEX0 y LEDR & Indicadores para el conductor y diagnóstico\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsubsection{Recorrido de una medición por el diagrama}
+Seguir una medición completa ayuda a ver cómo las zonas trabajan juntas:
+\begin{enumerate}
+\item \textbf{Disparo (zonas 4 y 9).} En \texttt{DISPARO}, la máquina de estados ordena cargar el registro \texttt{TRIG}; el temporizador de la zona~2 cuenta 600 ciclos (12~$\mu$s) y un comparador \texttt{LessThan} indica cuándo bajar el pulso.
+\item \textbf{Entrada del eco (zonas 1 y 3).} El pin \texttt{ECHO} pasa por \texttt{echo\_meta} y \texttt{echo\_sync} (dos flip-flops) y un multiplexor controlado por el registro \texttt{canal} entrega \texttt{echo\_actual}, el eco del sensor activo.
+\item \textbf{Medición (zonas 4 y 5).} En \texttt{MIDE\_ECHO}, los multiplexores de la zona~5 seleccionan \texttt{ancho\_echo + 1} (sumador \texttt{Add1}) en cada ciclo mientras \texttt{echo\_actual} vale 1; cada cuenta equivale a 20~ns.
+\item \textbf{Decisión (zonas 6 y 7).} Cuando el eco baja, el comparador \texttt{LessThan0} produce \emph{cerca} ($\le$ 43\,500 ciclos, es decir, 15~cm). Con esa señal se actualizan \texttt{valido}, \texttt{candidato}, \texttt{candidato\_valido} y \texttt{ocupado} según el filtro de dos lecturas.
+\item \textbf{Recomendación y salidas (zonas 8 y 9).} La lógica \texttt{libres = valido \& \textasciitilde ocupado} entra al submódulo \texttt{asignador\_rr}, que devuelve \texttt{destino}. En paralelo, el sumador \texttt{Add2} cuenta los libres para \texttt{digito\_7seg} (HEX1), los comparadores \texttt{Equal} decodifican HEX0 y LEDR7, y los decodificadores de HEX3/HEX2 y los LEDs muestran el estado de cada cajón.
+\end{enumerate}
+
+\subsubsection{Conteo de elementos y comprobación contra el código}
+Contar los elementos del diagrama permite verificar que Quartus construyó exactamente lo que describe el Verilog (Tabla~\ref{tab:rtlconteo}).
+\begin{table}[H]\centering\footnotesize\caption{Elementos del diagrama RTL y su origen en el código.}\label{tab:rtlconteo}
+\begin{tabularx}{\textwidth}{p{3.4cm}p{2.0cm}Y}\toprule
+Elemento & En el RTL & Origen en el Verilog\\\midrule
+Bloques de registro del módulo superior & 10 (79 bits) & \texttt{TRIG}, \texttt{echo\_meta}, \texttt{echo\_sync} y \texttt{valido}, \texttt{ocupado}, \texttt{candidato}, \texttt{candidato\_valido} (2 bits cada uno), \texttt{canal} (1) y \texttt{contador}, \texttt{ancho\_echo} (32 cada uno)\\
+Máquina de estados & 1 (5 estados) & \texttt{estado}: \texttt{INICIO}, \texttt{DISPARO}, \texttt{ESPERA\_SUBIDA}, \texttt{MIDE\_ECHO}, \texttt{PAUSA}\\
+Registros dentro de \texttt{asignador\_rr} & 39 bits & \texttt{sw\_sync}, \texttt{key\_sync} (2 cada uno), \texttt{origen\_anterior}, \texttt{rr\_offset}, \texttt{key\_estable} (1 cada uno) y \texttt{debounce\_cnt} (32)\\
+Comparadores \texttt{LessThan} & 5 & \emph{cerca} ($\le$ umbral) y los límites de tiempo de TRIG (12~$\mu$s), \emph{timeout} (30~ms) y pausa (65~ms)\\
+Sumadores \texttt{Add} & 3 & \texttt{contador + 1}, \texttt{ancho\_echo + 1} y el conteo de libres para HEX1\\
+Comparadores \texttt{Equal} & 2 & \texttt{destino == 0} y \texttt{destino == 1} (HEX0 y LEDR7)\\
+Multiplexores \texttt{Selector} & 75 & 64 para los dos contadores de 32 bits (uno por bit) y el resto para otras señales asignadas dentro del \texttt{case}, como \texttt{TRIG}\\
+Submódulos & 2 & \texttt{asignador\_rr:rr} y \texttt{digito\_7seg:d1}\\
+\bottomrule\end{tabularx}\end{table}
+La suma cierra con el resumen de compilación: $79$ bits del módulo superior $+\,5$ registros de la máquina de estados en codificación \emph{one-hot} $+\,39$ bits del asignador $=\mathbf{123}$ registros, exactamente la cifra de la Tabla~\ref{tab:quartus}. Con codificación binaria (3 bits para el estado) la suma sería 121, la cifra que estima Yosys. El diagrama, el código y el reporte de compilación son, por tanto, consistentes entre sí.
+
+\subsubsection{Hallazgos del análisis}
+\begin{itemize}
+\item \textbf{El costo está en los contadores de 32 bits.} Las dos columnas altas (zonas 2 y 5) son 64 multiplexores, uno por bit, y junto con \texttt{debounce\_cnt} suman 96 de los 123 registros. El cálculo (7) de la Sección~\ref{sec:calculos} muestra que bastan 19 a 22 bits; la variante con contadores ajustados reduce los registros 28\% sin cambiar el comportamiento (Tabla~\ref{tab:recursos}). Es la optimización más rentable del diseño.
+\item \textbf{Quartus reconoce la FSM~1 como máquina de estados.} Que aparezca como bloque propio, con sus cinco estados, indica que el \texttt{case} está escrito con el estilo que la herramienta espera; así puede optimizarla y codificarla en \emph{one-hot}, lo que explica los dos registros adicionales.
+\item \textbf{Diseño síncrono con un solo reloj.} Todos los bloques de registro reciben \texttt{CLOCK\_50} en \texttt{CLK} y \texttt{RESET\_N} en \texttt{CLRN} (reinicio asíncrono con KEY0), como indica \texttt{always @(posedge CLOCK\_50 or negedge RESET\_N)}. Las entradas asíncronas (ECHO, SW0 y KEY1) solo llegan a la lógica después de dos flip-flops de sincronización, lo que evita la metaestabilidad.
+\item \textbf{Sin \emph{latches} ni memorias.} No aparecen \emph{latches}: los bloques combinacionales (\texttt{always @(*)} del asignador y del decodificador) asignan su salida en todos los casos. Tampoco hay bloques de memoria, en concordancia con los 0 bits de memoria del resumen de compilación.
+\item \textbf{Caminos combinacionales cortos.} El camino más largo entre registros atraviesa un comparador o un sumador de 32 bits y un multiplexor. A 50~MHz hay margen amplio: el mismo HDL cierra tiempos en SKY130 con 11.5~ns de holgura (Sección~\ref{sec:openlane}). La frecuencia máxima en la MAX~10 se puede consultar en el \emph{Timing Analyzer} de Quartus; el resumen de compilación no la incluye.
+\item \textbf{La jerarquía coincide con la arquitectura} de la Figura~\ref{fig:arq}: un módulo superior con medición y clasificación, el submódulo \texttt{asignador\_rr} y el decodificador \texttt{digito\_7seg}.
+\end{itemize}
+
+\subsection{Análisis comparativo cualitativo}
 Frente a una solución con microcontrolador \cite{kian2012}, SmartPark no gana en precisión de distancia ---ambas están limitadas por el sensor--- sino en \textbf{determinismo}: cada canal tiene su contador y su temporización no depende de interrupciones ni del resto del programa. Frente a la visión por computadora \cite{pklot2015}, requiere un sensor por cajón, pero no captura imágenes ni necesita cómputo pesado. Frente a los sistemas FPGA de la literatura \cite{kaur2013,vinod2025}, la diferencia principal es el estado de validez y la redirección que excluye sensores fallidos.
 
-\subsection{Análisis cuantitativo}
+\subsection{Análisis comparativo cuantitativo}
 \begin{table}[H]\centering\small\caption{Comparación cuantitativa de la medición de tiempo y la respuesta.}\label{tab:cuantit}
 \begin{tabularx}{\textwidth}{p{4.6cm}CC}\toprule Métrica & MCU de 16 MHz con \texttt{micros()} & SmartPark (FPGA, 50 MHz)\\\midrule
 Resolución de tiempo & 4~$\mu$s \cite{arduinomicros} & 20~ns\\
@@ -1078,11 +1130,11 @@ El repositorio está organizado así:
 \begin{table}[H]\centering\small\caption{Ubicación de la evidencia para cada criterio de la rúbrica.}
 \begin{tabularx}{\textwidth}{p{5.0cm}p{1.2cm}Y}\toprule Criterio & Peso & Secciones\\\midrule
 Diseño e implementación & 10\% & \ref{sec:met} (arquitectura, cálculos, FSM, código)\\
-Protagonismo de la FPGA & 15\% & Tabla~\ref{tab:protagonismo}; \ref{sec:recursos} (resumen de Quartus y diagrama RTL)\\
+Protagonismo de la FPGA & 15\% & Tabla~\ref{tab:protagonismo}; \ref{sec:recursos} (resumen de Quartus), \ref{sec:rtlq} (análisis del diagrama RTL)\\
 Funcionamiento y ejecución & 10\% & \ref{sec:casos}, \ref{sec:res} (28/28, casos límite, fallas, 50 cajones)\\
 Originalidad e impacto social & 10\% & 1.4, 2.7, \ref{sec:originalidad} (comparación con soluciones similares), \ref{sec:impacto}, \ref{sec:patente}\\
 Integración de dispositivos & 5\% & 4.2, Figura~\ref{fig:esq}\\
-Profundidad técnica & 10\% & 4.3, \ref{sec:fsm}, \ref{sec:lat}, \ref{sec:recursos}, \ref{sec:sim50}, \ref{sec:openlane}, \ref{sec:red}\\
+Profundidad técnica & 10\% & 4.3, \ref{sec:fsm}, \ref{sec:lat}, \ref{sec:recursos}, \ref{sec:rtlq}, \ref{sec:sim50}, \ref{sec:openlane}, \ref{sec:red}\\
 Estructura, motivación y objetivos & 7\% & Resumen, \ref{sec:edo}--\ref{sec:concl}\\
 Fundamento y comparación & 7\% & \ref{sec:edo}, \ref{sec:comp}, \ref{sec:patente}\\
 Metodología y casos de estudio & 7\% & \ref{sec:met}, \ref{sec:casos}\\

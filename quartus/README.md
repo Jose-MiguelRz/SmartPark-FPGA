@@ -78,7 +78,7 @@ Se lee de izquierda (entradas) a derecha (salidas):
 | Bloque verde | `asignador_rr:rr` | Antirrebote y Round Robin (FSM 3a y 3b) |
 | Derecha | `TRIG`, `LED_ROJO/VERDE`, decodificadores HEX, `digito_7seg:d1`, `LEDR` | Salidas |
 
-Las dos columnas altas (64 multiplexores) son el mayor costo del diseño: por eso la variante con contadores más chicos (`../simulacion/variante_contadores/`) ahorra 28 % de registros.
+Las dos columnas altas (64 multiplexores) son el mayor costo del diseño: por eso la variante con contadores más chicos (`../simulacion/variante_contadores/`) ahorra 28 % de registros. El análisis completo del diagrama (símbolos, recorrido de una medición, conteo de elementos y hallazgos) está en la sección 7.1 del reporte.
 
 ## Compilar y programar
 
