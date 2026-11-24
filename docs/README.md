@@ -2,7 +2,7 @@
 
 | Archivo / carpeta | Contenido |
 |---|---|
-| [`reporte_final_smartpark.pdf`](reporte_final_smartpark.pdf) | **Reporte final** (49 páginas): problemática, estado del arte, metodología, cálculos, diagramas de estados, casos de estudio, resultados, escalabilidad, análisis comparativo, patentes, punto extra y conclusiones |
+| [`reporte_final_smartpark.pdf`](reporte_final_smartpark.pdf) | **Reporte final** (48 páginas): problemática, estado del arte, metodología, cálculos, diagramas de estados, casos de estudio, resultados, escalabilidad, análisis comparativo, patentes, punto extra y conclusiones |
 | [`ABET_propuesta_original.pdf`](ABET_propuesta_original.pdf) | Propuesta CACEI–ABET del equipo (octubre 2026), hecha antes del proyecto final |
 | `latex/` | Fuente LaTeX del reporte (`reporte_final_smartpark.tex`, `diagramas.tex` y `figuras/`). Se compila en Overleaf con pdfLaTeX dos veces |
 | `img/diagramas/` | Diagramas de arquitectura, esquemático, máquinas de estados (FSM 1–4), red propuesta y flujo OpenLane |

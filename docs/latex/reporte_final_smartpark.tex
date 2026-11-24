@@ -5,7 +5,7 @@
 \usepackage[margin=2.15cm,headheight=15pt]{geometry}
 \usepackage{lmodern,microtype,graphicx,xcolor,booktabs,tabularx,array,amsmath,amssymb,enumitem,fancyhdr,tikz,xurl,float,caption,subcaption,longtable,multirow}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds}
-\usepackage{listings,pdflscape}
+\usepackage{listings}
 \lstdefinestyle{verilog}{language=Verilog,basicstyle=\ttfamily\scriptsize,frame=single,breaklines=true,
   keywordstyle=\bfseries\color{azulp},commentstyle=\itshape\color{gray},columns=fullflexible,showstringspaces=false,
   captionpos=b,aboveskip=6pt,belowskip=7pt,xleftmargin=3mm,xrightmargin=3mm,
@@ -529,6 +529,25 @@ Yosys y Quartus coinciden en el orden de magnitud (228 frente a 220 celdas lógi
 \subsubsection{Diagrama RTL generado por Quartus}\label{sec:rtlq}
 El \emph{RTL Viewer} de Quartus (\emph{Tools} $\rightarrow$ \emph{Netlist Viewers} $\rightarrow$ \emph{RTL Viewer}) dibuja el circuito que la herramienta infirió del Verilog \emph{antes} de mapearlo a LUTs: registros (rectángulos), multiplexores (trapecios \texttt{Selector}), comparadores (\texttt{LessThan}, \texttt{Equal}), sumadores (\texttt{Add}), máquinas de estados (bloque amarillo) e instancias de submódulos (bloque verde). La Figura~\ref{fig:rtlq} reproduce el diagrama completo de \texttt{estacionamiento\_top} en formato vectorial (se puede ampliar en el PDF) con nueve zonas marcadas, y la Tabla~\ref{tab:rtlzonas} explica cada una. El flujo de datos va de izquierda a derecha: de los pines de entrada a los registros y de ahí a los pines de salida.
 
+\begin{figure}[H]\centering
+\begin{tikzpicture}[zona/.style={draw=#1,very thick,fill=#1,fill opacity=0.10,draw opacity=0.9,rounded corners=1pt},
+  num/.style={circle,draw=#1,fill=#1,text=white,font=\bfseries\scriptsize,inner sep=0.8pt,minimum size=10pt}]
+\node[anchor=south west,inner sep=0] (img) at (0,0) {\includegraphics[width=\linewidth,viewport=28 268 585 524,clip]{rtl_quartus.pdf}};
+\begin{scope}[x={(img.south east)},y={(img.north west)}]
+\draw[zona=gray] (0.000,0.008) rectangle (0.016,0.227);  \node[num=gray,anchor=south] at (0.008,0.232) {1};
+\draw[zona=azulp] (0.014,0.031) rectangle (0.178,0.922); \node[num=azulp,anchor=south west] at (0.014,0.927) {2};
+\draw[zona=teal] (0.199,0.164) rectangle (0.278,0.309);  \node[num=teal,anchor=south west] at (0.199,0.314) {3};
+\draw[zona=orange] (0.303,0.172) rectangle (0.354,0.262); \node[num=orange,anchor=south west] at (0.303,0.267) {4};
+\draw[zona=violet] (0.384,0.094) rectangle (0.454,0.995); \node[num=violet,anchor=north east] at (0.380,0.995) {5};
+\draw[zona=red!70!black] (0.278,0.040) rectangle (0.381,0.160); \node[num=red!70!black,anchor=north east] at (0.275,0.150) {6};
+\draw[zona=verdeudlap] (0.458,0.012) rectangle (0.837,0.219); \node[num=verdeudlap,anchor=south west] at (0.458,0.224) {7};
+\draw[zona=green!50!black] (0.840,0.004) rectangle (0.864,0.066); \node[num=green!50!black,anchor=south] at (0.852,0.071) {8};
+\draw[zona=doradoudlap] (0.866,0.004) rectangle (0.996,0.375); \node[num=doradoudlap,anchor=south east] at (0.996,0.380) {9};
+\end{scope}
+\end{tikzpicture}
+\caption{Diagrama RTL de \texttt{estacionamiento\_top} generado por el RTL Viewer de Quartus Prime 21.1 (vectorial; se puede ampliar). Zonas: (1) entradas, (2) temporizador \texttt{contador}, (3) sincronizador de ECHO y canal, (4) máquina de estados \texttt{estado} (FSM~1), (5) medidor \texttt{ancho\_echo}, (6) validez, (7) clasificación y filtro de dos lecturas (FSM~2), (8) submódulo \texttt{asignador\_rr} (FSM~3a y 3b) y (9) salidas. La Tabla~\ref{tab:rtlzonas} detalla cada zona.}\label{fig:rtlq}
+\end{figure}
+
 \begin{table}[H]\centering\footnotesize\caption{Lectura del diagrama RTL de Quartus por zonas (Figura~\ref{fig:rtlq}).}\label{tab:rtlzonas}
 \begin{tabularx}{\textwidth}{c p{3.0cm} p{5.6cm} Y}\toprule
 Zona & Bloque & Elementos que muestra Quartus & Función en el diseño\\\midrule
@@ -550,26 +569,7 @@ Del diagrama se desprenden tres observaciones:
 \item \textbf{La jerarquía coincide con la arquitectura de la Figura~\ref{fig:arq}}: un módulo superior con la medición y la clasificación, el submódulo \texttt{asignador\_rr} y el decodificador \texttt{digito\_7seg}. No aparecen memorias ni \emph{latches}: todo el estado está en registros sincronizados con \texttt{CLOCK\_50}.
 \end{itemize}
 
-\begin{landscape}
-\begin{figure}[p]\centering
-\begin{tikzpicture}[zona/.style={draw=#1,very thick,fill=#1,fill opacity=0.10,draw opacity=0.9,rounded corners=1pt},
-  num/.style={circle,draw=#1,fill=#1,text=white,font=\bfseries\small,inner sep=1.2pt,minimum size=13pt}]
-\node[anchor=south west,inner sep=0] (img) at (0,0) {\includegraphics[width=0.99\linewidth,viewport=28 268 585 524,clip]{rtl_quartus.pdf}};
-\begin{scope}[x={(img.south east)},y={(img.north west)}]
-\draw[zona=gray] (0.000,0.008) rectangle (0.016,0.227);  \node[num=gray,anchor=south] at (0.008,0.232) {1};
-\draw[zona=azulp] (0.014,0.031) rectangle (0.178,0.922); \node[num=azulp,anchor=south west] at (0.014,0.927) {2};
-\draw[zona=teal] (0.199,0.164) rectangle (0.278,0.309);  \node[num=teal,anchor=south west] at (0.199,0.314) {3};
-\draw[zona=orange] (0.303,0.172) rectangle (0.354,0.262); \node[num=orange,anchor=south west] at (0.303,0.267) {4};
-\draw[zona=violet] (0.384,0.094) rectangle (0.454,0.995); \node[num=violet,anchor=north east] at (0.380,0.995) {5};
-\draw[zona=red!70!black] (0.278,0.040) rectangle (0.381,0.160); \node[num=red!70!black,anchor=north east] at (0.275,0.150) {6};
-\draw[zona=verdeudlap] (0.458,0.012) rectangle (0.837,0.219); \node[num=verdeudlap,anchor=south west] at (0.458,0.224) {7};
-\draw[zona=green!50!black] (0.840,0.004) rectangle (0.864,0.066); \node[num=green!50!black,anchor=south] at (0.852,0.071) {8};
-\draw[zona=doradoudlap] (0.866,0.004) rectangle (0.996,0.375); \node[num=doradoudlap,anchor=south east] at (0.996,0.380) {9};
-\end{scope}
-\end{tikzpicture}
-\caption{Diagrama RTL de \texttt{estacionamiento\_top} generado por el RTL Viewer de Quartus Prime 21.1 (vectorial; se puede ampliar). Zonas: (1) entradas, (2) temporizador \texttt{contador}, (3) sincronizador de ECHO y canal, (4) máquina de estados \texttt{estado} (FSM~1), (5) medidor \texttt{ancho\_echo}, (6) validez, (7) clasificación y filtro de dos lecturas (FSM~2), (8) submódulo \texttt{asignador\_rr} (FSM~3a y 3b) y (9) salidas. La Tabla~\ref{tab:rtlzonas} detalla cada zona.}\label{fig:rtlq}
-\end{figure}
-\end{landscape}
+
 
 \subsection{Evidencia física del prototipo}
 La Figura~\ref{fig:fisico} muestra tres condiciones registradas en el montaje. Las dos primeras coinciden exactamente con el comportamiento verificado en simulación, incluidos los LEDR de la tarjeta.
