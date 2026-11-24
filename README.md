@@ -72,7 +72,7 @@ Ejemplo: **`0F12`** = cajón 1 ocupado, cajón 2 libre, 1 lugar disponible → i
 | Umbral de ocupación | Conmuta exactamente en **870 µs = 15.0 cm** |
 | Latencia de cambio libre ↔ ocupado (120 eventos, tiempos reales) | **137–265 ms** (mediana 212 ms), igual al modelo teórico |
 | Tiempo para excluir un sensor desconectado | **34–158 ms** |
-| Recursos en la MAX 10 | **121 registros, 228 celdas lógicas (≈0.5 %)** |
+| Recursos en la MAX 10 (Quartus) | **220 elementos lógicos (0.44 %), 123 registros, 50 pines, 0 bits de memoria** |
 | Simulación de 50 cajones (Active-HDL, reproducida en Icarus) | **17 / 17 pruebas** |
 | Asignador paramétrico con N = 50 | **10 157 / 10 157 comprobaciones**, equidad perfecta |
 | Layout ASIC en SKY130 (OpenLane 2) | **0.021 mm², DRC 0, LVS 0, sin violaciones de tiempo a 50 MHz** |
@@ -99,7 +99,7 @@ SmartPark-FPGA/
 │   ├── config.json, smartpark.v         Entrada del flujo
 │   └── resultados/                      GDSII, netlist final, métricas y 113 reportes
 └── docs/
-    ├── reporte_final_smartpark.pdf      Reporte final (43 páginas)
+    ├── reporte_final_smartpark.pdf      Reporte final (49 páginas)
     ├── ABET_propuesta_original.pdf      Propuesta CACEI–ABET previa
     ├── img/                             Diagramas, fotos y gráficas usadas en los README
     └── latex/                           Fuente LaTeX del reporte (Overleaf)
@@ -243,7 +243,7 @@ El **mismo Verilog**, sin cambios, se convirtió en un **layout de circuito inte
 | Métrica | Resultado |
 |---|---|
 | Tamaño del chip | 140.92 × 151.64 µm = **0.021 mm²** |
-| Celdas / flip-flops | 936 instancias / **121 flip-flops** (igual que en la FPGA) |
+| Celdas / flip-flops | 936 instancias / **121 flip-flops** (los mismos del código; Quartus reporta 123 por codificar la FSM en one-hot) |
 | Tiempos a 50 MHz | Holgura de +11.54 ns en el peor caso (≈118 MHz máx.), **0 violaciones en 9 esquinas** |
 | DRC (Magic y KLayout) | **0 / 0** |
 | LVS (Netgen) | **0 errores — "Circuits match uniquely"** |

@@ -90,8 +90,8 @@ Comando: `nix run --accept-flake-config github:efabless/openlane2/version-2.1 --
 
 | Aspecto | FPGA MAX 10 | ASIC SKY130 |
 |---|---|---|
-| Flip-flops | 121 | 121 |
-| Lógica | 228 LUT4 | 551 celdas estándar |
+| Flip-flops | 123 (Quartus; 121 en Yosys) | 121 |
+| Lógica | 220 elementos lógicos (Quartus) | 551 celdas estándar |
 | Frecuencia | 50 MHz | 50 MHz con margen hasta ≈118 MHz |
 | Área | ≈0.5 % de la FPGA | 0.021 mm² de silicio |
 | Verificación | 28/28 pruebas + prototipo | DRC, LVS, antenas y STA limpios |

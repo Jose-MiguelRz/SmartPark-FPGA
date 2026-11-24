@@ -39,6 +39,47 @@ Proyecto de Intel Quartus Prime Lite 21.1 del **prototipo físico de dos cajones
 
 `LEDR[1:0]` = ocupado, `LEDR[3:2]` = lectura válida, `LEDR6` = algún sensor sin lectura, `LEDR7` = sin destino.
 
+## Resultado de la compilación (Quartus Prime 21.1.1 Lite)
+
+| Concepto | Quartus | Disponible en el 10M50DAF484C7G | Uso |
+|---|---|---|---|
+| Estado del flujo | *Successful* (24/11/2026 13:20:42) | | |
+| Entidad superior | `estacionamiento_top` | | |
+| Modelos de tiempo | *Final* | | |
+| Elementos lógicos | **220** | 49 760 | 0.44 % |
+| Registros | **123** | 49 760 | 0.25 % |
+| Pines | **50** | 360 | 13.9 % |
+| Bits de memoria | 0 | 1 677 312 | 0 % |
+| Multiplicadores de 9 bits | 0 | 288 | 0 % |
+| PLL / UFM / ADC | 0 / 0 / 0 | 4 / 1 / 2 | 0 % |
+
+- **220 LE:** todo el nodo cabe en menos del 0.5 % de la FPGA.
+- **123 registros:** el código declara 121 bits de registro (96 son los tres contadores de 32 bits). Quartus reporta 2 más porque reconoce `estado` como máquina de estados y la codifica en *one-hot* (5 flip-flops en vez de 3).
+- **50 pines:** reloj, KEY0, KEY1 y SW0 (4) + TRIG y ECHO (4) + LEDs externos (4) + 4 displays (28) + LEDR (10).
+- **0 memoria, multiplicadores, PLL, UFM y ADC:** todo el estado vive en registros.
+
+Captura original: [`../docs/img/quartus/resumen_compilacion.png`](../docs/img/quartus/resumen_compilacion.png)
+
+## Diagrama RTL (Tools → Netlist Viewers → RTL Viewer)
+
+<p align="center"><img src="../docs/img/quartus/rtl_viewer.png" width="100%" alt="RTL Viewer"></p>
+
+PDF vectorial (se puede ampliar): [`../docs/img/quartus/rtl_viewer.pdf`](../docs/img/quartus/rtl_viewer.pdf)
+
+Se lee de izquierda (entradas) a derecha (salidas):
+
+| Zona | Qué se ve | Qué hace |
+|---|---|---|
+| Columna alta izquierda | 32 multiplexores `Selector2–33`, comparadores `LessThan1–3`, registro `contador[31..0]` | Temporizador de la FSM 1: 12 µs de TRIG, timeout de 30 ms, pausa de 65 ms |
+| Registros pequeños al centro-izquierda | `echo_meta`, `echo_sync`, `canal` | Sincronizador de ECHO (2 flip-flops) y sensor activo |
+| Bloque amarillo | `estado` con INICIO, DISPARO, ESPERA_SUBIDA, MIDE_ECHO, PAUSA | FSM 1, reconocida automáticamente por Quartus |
+| Columna alta derecha | 32 multiplexores `Selector34–72`, `Add1`, registro `ancho_echo[31..0]` | Mide cuánto dura ECHO (20 ns por cuenta) |
+| Parte baja central | `LessThan0`, `candidato`, `candidato_valido`, `ocupado`, `valido` | FSM 2: umbral de 15 cm, validez y filtro de dos lecturas |
+| Bloque verde | `asignador_rr:rr` | Antirrebote y Round Robin (FSM 3a y 3b) |
+| Derecha | `TRIG`, `LED_ROJO/VERDE`, decodificadores HEX, `digito_7seg:d1`, `LEDR` | Salidas |
+
+Las dos columnas altas (64 multiplexores) son el mayor costo del diseño: por eso la variante con contadores más chicos (`../simulacion/variante_contadores/`) ahorra 28 % de registros.
+
 ## Compilar y programar
 
 1. Abrir `estacionamiento.qpf` en Quartus Prime Lite.

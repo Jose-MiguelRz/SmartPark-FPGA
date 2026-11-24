@@ -67,5 +67,5 @@ Todos los parámetros del HDL están en microsegundos, así que con `CLK_HZ = 1 
 |---|---|
 | `escalabilidad_N/` | `asignador_rr_n.v`: Round Robin para **N cajones**. Su banco con N = 50 pasó **10 157 comprobaciones** contra un modelo de referencia. `recursos_n.txt` tiene el costo en celdas para N = 2…128 |
 | `variante_contadores/` | Mismo diseño con contadores de 22/21/19 bits en vez de 32: **87 registros (−28 %)** y las mismas pruebas aprobadas |
-| `resultados/synth_max10.log` | Síntesis con Yosys para MAX 10: 121 registros, 228 celdas lógicas |
+| `resultados/synth_max10.log` | Estimación independiente con Yosys para MAX 10: 121 registros, 228 celdas lógicas (Quartus reporta 220 LE y 123 registros) |
 | `analisis/generar_figuras.py` | Genera `formas_onda.png` y `latencia.png` a partir de las bitácoras |
