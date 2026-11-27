@@ -99,7 +99,7 @@ SmartPark-FPGA/
 │   ├── config.json, smartpark.v         Entrada del flujo
 │   └── resultados/                      GDSII, netlist final, métricas y 113 reportes
 └── docs/
-    ├── reporte_final_smartpark.pdf      Reporte final (51 páginas)
+    ├── reporte_final_smartpark.pdf      Reporte final (31 páginas)
     ├── ABET_propuesta_original.pdf      Propuesta CACEI–ABET previa
     ├── img/                             Diagramas, fotos y gráficas usadas en los README
     └── latex/                           Fuente LaTeX del reporte (Overleaf)
